@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSPP Impl 4: Banker's Deadlock Avoidance | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">FCFS</a>
+      <a href="ospp-priority.html">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
+      <a href="ospp-bankers.html" class="active">Banker's</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 4</div>
+        <h1 class="page-title">Banker's Deadlock Avoidance</h1>
+        <p class="page-subtitle">Verifies safe-state resource allocation across concurrent placement drives (Rooms, Panelists, Labs).</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Input Section -->
+      <div class="card">
+        <div class="card-title">
+          <span>System Resource & Drive Matrices</span>
+          <div style="display: flex; gap: 0.4rem;">
+            <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadSafePreset()">Safe Preset</button>
+            <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadUnsafePreset()">Unsafe Preset</button>
+          </div>
+        </div>
+
+        <form id="bankers-form">
+          <div class="form-group">
+            <label for="available-vec">Available Vector [Rooms, Panelists, Labs] (comma-separated)</label>
+            <input type="text" id="available-vec" class="form-control" value="3, 3, 2" required>
+          </div>
+
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Drive ID</th>
+                <th>Allocation (R,P,L)</th>
+                <th>Max Claim (R,P,L)</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="bankers-tbody">
+              <tr>
+                <td><input type="text" class="form-control" value="Drive-Google" required></td>
+                <td><input type="text" class="form-control" value="0, 1, 0" required></td>
+                <td><input type="text" class="form-control" value="7, 5, 3" required></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+              </tr>
+              <tr>
+                <td><input type="text" class="form-control" value="Drive-Microsoft" required></td>
+                <td><input type="text" class="form-control" value="2, 0, 0" required></td>
+                <td><input type="text" class="form-control" value="3, 2, 2" required></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+              </tr>
+              <tr>
+                <td><input type="text" class="form-control" value="Drive-Amazon" required></td>
+                <td><input type="text" class="form-control" value="3, 0, 2" required></td>
+                <td><input type="text" class="form-control" value="9, 0, 2" required></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+              </tr>
+              <tr>
+                <td><input type="text" class="form-control" value="Drive-Infosys" required></td>
+                <td><input type="text" class="form-control" value="2, 1, 1" required></td>
+                <td><input type="text" class="form-control" value="2, 2, 2" required></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+              </tr>
+              <tr>
+                <td><input type="text" class="form-control" value="Drive-TCS" required></td>
+                <td><input type="text" class="form-control" value="0, 0, 2" required></td>
+                <td><input type="text" class="form-control" value="4, 3, 3" required></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Drive</button>
+            <button type="submit" class="btn btn-primary">▶ Check Safe State</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Output Section -->
+      <div class="card">
+        <div class="card-title">Safety Sequence & Need Matrix</div>
+        <div id="output-placeholder" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+          Click <strong>Check Safe State</strong> to compute <code>Need = Max - Allocation</code> and verify deadlock avoidance.
+        </div>
+
+        <div id="output-section" style="display: none;">
+          <div id="safety-banner" style="padding: 0.85rem; border-radius: 6px; margin-bottom: 1rem; font-weight: 700;"></div>
+
+          <h4 style="margin-bottom: 0.5rem;">Need Matrix (Max - Allocation)</h4>
+          <table class="table" style="margin-bottom: 1rem;">
+            <thead>
+              <tr>
+                <th>Drive</th>
+                <th>Allocation</th>
+                <th>Max</th>
+                <th>Need</th>
+              </tr>
+            </thead>
+            <tbody id="need-tbody"></tbody>
+          </table>
+
+          <h4 style="margin-bottom: 0.5rem;">Step-by-Step Safety Trace</h4>
+          <ul id="step-log" style="font-size: 0.85rem; padding-left: 1.25rem; line-height: 1.6;"></ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function parseVec(str) {
+      return str.split(',').map(s => parseInt(s.trim(), 10) || 0);
+    }
+
+    function addRow() {
+      const tbody = document.getElementById('bankers-tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="form-control" value="Drive-${tbody.rows.length + 1}" required></td>
+        <td><input type="text" class="form-control" value="0, 0, 0" required></td>
+        <td><input type="text" class="form-control" value="1, 1, 1" required></td>
+        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeRow(btn) {
+      const tbody = document.getElementById('bankers-tbody');
+      if (tbody.rows.length > 1) btn.closest('tr').remove();
+    }
+
+    function loadSafePreset() {
+      document.getElementById('available-vec').value = '3, 3, 2';
+    }
+
+    function loadUnsafePreset() {
+      document.getElementById('available-vec').value = '0, 0, 0';
+    }
+
+    document.getElementById('bankers-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const available = parseVec(document.getElementById('available-vec').value);
+      const rows = document.querySelectorAll('#bankers-tbody tr');
+      const processes = Array.from(rows).map(r => ({
+        id: r.cells[0].querySelector('input').value.trim(),
+        allocation: parseVec(r.cells[1].querySelector('input').value),
+        max: parseVec(r.cells[2].querySelector('input').value)
+      }));
+
+      const res = await fetch('/api/ospp/bankers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ available, processes })
+      });
+      const json = await res.json();
+      if (!json.success) {
+        alert(json.message);
+        return;
+      }
+
+      const d = json.data;
+      document.getElementById('output-placeholder').style.display = 'none';
+      document.getElementById('output-section').style.display = 'block';
+
+      const banner = document.getElementById('safety-banner');
+      if (d.isSafe) {
+        banner.style.background = '#f0fdf4';
+        banner.style.border = '1px solid #bbf7d0';
+        banner.style.color = '#166534';
+        banner.textContent = `SAFE STATE — Safe Sequence: ${d.safeSequence.join(' → ')}`;
+      } else {
+        banner.style.background = '#fef2f2';
+        banner.style.border = '1px solid #fecaca';
+        banner.style.color = '#991b1b';
+        banner.textContent = `UNSAFE STATE (Potential Deadlock) — Blocked: ${d.unfinishedProcesses.join(', ')}`;
+      }
+
+      document.getElementById('need-tbody').innerHTML = d.needMatrix.map(row => `
+        <tr>
+          <td><strong>${row.id}</strong></td>
+          <td>[${row.allocation.join(', ')}]</td>
+          <td>[${row.max.join(', ')}]</td>
+          <td><strong>[${row.need.join(', ')}]</strong></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('step-log').innerHTML = d.stepLog.map(s => `<li>${s.note}</li>`).join('');
+    });
+  </script>
+</body>
+</html>
