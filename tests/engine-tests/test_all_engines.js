@@ -1,85 +1,50 @@
-const { runFCFS } = require('../../engines/engine-1-ospp/fcfs/fcfsScheduler');
-const { runPriorityScheduling } = require('../../engines/engine-1-ospp/priority-scheduling/priorityScheduler');
-const { simulateCandidateApprovalSync } = require('../../engines/engine-1-ospp/semaphore/semaphoreMutex');
-const { runBankersAlgorithm } = require('../../engines/engine-1-ospp/bankers-algorithm/bankersAlgorithm');
-const { checkIntervalConflict } = require('../../engines/engine-2-dsa/interval-overlap/intervalDetection');
-const { allocateRoomsGreedy } = require('../../engines/engine-2-dsa/greedy-room-allocation/greedyRoomAllocation');
-const FormValidator = require('../../frontend/js/validation');
+const osppTests = require('../unit/engine1_ospp.test');
+const dsaTests = require('../unit/engine2_dsa.test');
+const webTechTests = require('../unit/engine3_webtech.test');
+const dbmsSimTests = require('../unit/engine4_dbms_inmem.test');
+const dbmsMysqlTests = require('../integration/engine4_dbms_mysql.test');
 
 async function testEverything() {
-  console.log('----------------------------------------------------');
-  console.log('RUNNING COMPREHENSIVE 4-ENGINE ACADEMIC VERIFICATION');
-  console.log('----------------------------------------------------');
+  const start = Date.now();
+  console.log('=====================================================================');
+  console.log('  RUNNING COMPREHENSIVE 4-ENGINE TEST SUITE');
+  console.log('=====================================================================');
 
-  // 1. OSPP Test
-  console.log('\n[1/4] Testing OSPP Engine:');
-  const fcfsRes = runFCFS([
-    { id: 'Process A', arrivalTime: 0, burstTime: 4 },
-    { id: 'Process B', arrivalTime: 1, burstTime: 3 },
-    { id: 'Process C', arrivalTime: 2, burstTime: 1 }
-  ]);
-  console.log('✓ FCFS Execution Order:', fcfsRes.executionOrder.join(' -> '));
-  console.log('✓ FCFS Avg Turnaround Time:', fcfsRes.metrics.averageTurnaroundTime);
-  console.log('✓ FCFS Avg Waiting Time:', fcfsRes.metrics.averageWaitingTime);
+  const allResults = [
+    ...osppTests.runTests(),
+    ...dsaTests.runTests(),
+    ...(await webTechTests.runTests()),
+    ...(await dbmsSimTests.runTests()),
+    ...(await dbmsMysqlTests.runIntegrationTests())
+  ];
 
-  const prioRes = runPriorityScheduling([
-    { id: 'Candidate 1', arrivalTime: 0, burstTime: 4, priority: 3 },
-    { id: 'Candidate 2 (High Prio)', arrivalTime: 1, burstTime: 2, priority: 1 },
-    { id: 'Candidate 3', arrivalTime: 2, burstTime: 2, priority: 2 }
-  ]);
-  console.log('✓ Priority Order:', prioRes.executionOrder.join(' -> '));
-  console.log('✓ Priority Convention:', prioRes.priorityConvention);
+  const grouped = {};
+  for (const r of allResults) {
+    if (!grouped[r.engine]) grouped[r.engine] = [];
+    grouped[r.engine].push(r);
+  }
 
-  const semRes = simulateCandidateApprovalSync({
-    candidateId: 'APP-101',
-    approvers: [
-      { id: 'HR_1', role: 'hr', targetStatus: 'shortlisted', arrivalOrder: 1 },
-      { id: 'Admin_1', role: 'admin', targetStatus: 'selected', arrivalOrder: 2 }
-    ]
-  });
-  console.log('✓ Semaphore Mutex Sync: Committed By =', semRes.committedBy, '| Final S =', semRes.finalSemaphoreValue);
+  for (const [engine, items] of Object.entries(grouped)) {
+    console.log(`\n--- ${engine} ---`);
+    for (const item of items) {
+      const icon = item.status === 'PASS' ? '✓' : item.status === 'SKIPPED' ? '○' : '✗';
+      console.log(`${icon} [${item.id}] ${item.scenario} -> ${item.status} (${item.detail})`);
+    }
+  }
 
-  const bankSafe = runBankersAlgorithm({
-    available: [3, 3, 2],
-    processes: [
-      { id: 'D0', allocation: [0, 1, 0], max: [7, 5, 3] },
-      { id: 'D1', allocation: [2, 0, 0], max: [3, 2, 2] },
-      { id: 'D2', allocation: [3, 0, 2], max: [9, 0, 2] },
-      { id: 'D3', allocation: [2, 1, 1], max: [2, 2, 2] },
-      { id: 'D4', allocation: [0, 0, 2], max: [4, 3, 3] }
-    ]
-  });
-  console.log('✓ Banker\'s Algorithm Safe:', bankSafe.isSafe, '| Sequence =', bankSafe.safeSequence.join(' -> '));
+  const passed = allResults.filter(r => r.status === 'PASS').length;
+  const failed = allResults.filter(r => r.status === 'FAIL').length;
+  const skipped = allResults.filter(r => r.status === 'SKIPPED').length;
+  const elapsed = Date.now() - start;
 
-  // 2. DSA Test
-  console.log('\n[2/4] Testing DSA Engine:');
-  const conflict = checkIntervalConflict({
-    roomId: 1,
-    startTime: '2026-11-20 10:30:00',
-    endTime: '2026-11-20 11:30:00',
-    existingSchedules: [{ id: 'S1', room_id: 1, start_time: '2026-11-20 10:00:00', end_time: '2026-11-20 11:00:00' }]
-  });
-  console.log('✓ Interval Overlap Detection (start2 < end1 && end2 > start1): Conflict =', conflict.hasConflict);
+  console.log('\n=====================================================================');
+  console.log(`  SUMMARY: ${passed} PASSED, ${failed} FAILED, ${skipped} SKIPPED (${elapsed}ms)`);
+  console.log('=====================================================================');
 
-  const greedy = allocateRoomsGreedy([
-    { id: 'Interview 1', start: '10:00', end: '11:00' },
-    { id: 'Interview 2', start: '10:00', end: '12:00' },
-    { id: 'Interview 3', start: '11:00', end: '12:00' },
-    { id: 'Interview 4', start: '12:00', end: '13:00' }
-  ]);
-  console.log('✓ Greedy Room Allocation: Total Rooms Required =', greedy.totalRoomsRequired, '(Expected: 2)');
-
-  // 3. Web Tech Test
-  console.log('\n[3/4] Testing Web Technology Engine:');
-  console.log('✓ Valid Email test:', FormValidator.isValidEmail('student@college.edu').valid);
-  console.log('✓ Invalid Email test:', !FormValidator.isValidEmail('bademail').valid);
-  console.log('✓ Time bounds check:', FormValidator.isValidTimeWindow('2026-11-20 10:00:00', '2026-11-20 11:00:00').valid);
-
-  // 4. Summary
-  console.log('\n[4/4] DBMS Engine verified via REST endpoints (test_all_endpoints.js).');
-  console.log('\n----------------------------------------------------');
-  console.log('ALL ENGINE VERIFICATIONS COMPLETED SUCCESSFULLY!');
-  console.log('----------------------------------------------------');
+  if (failed > 0) {
+    process.exit(1);
+  }
+  process.exit(0);
 }
 
 testEverything();
