@@ -1,21 +1,20 @@
 # Final Implementation & Viva-Voce Master Report
 ## Placement Drive and Candidate Approval Management System
 **Project Theme:** Conflict Resource Allocation  
-**Academic Disciplines:** OSPP, DSA, Web Technology, Software Engineering, DBMS
+**Academic Disciplines:** OSPP, DSA, Web Technology, DBMS
 
 ---
 
 ## 1. Executive Summary & Verification Matrix
 
-The Placement Drive and Candidate Approval Management System has been fully developed, tested, and integrated. All **five academic subject engines** have been implemented with **exactly two working implementations each** (10 total implementations), accompanied by working backend endpoints, MySQL 8.x database schemas, and interactive web demonstration interfaces.
+The Placement Drive and Candidate Approval Management System has been structured around **four academic subject engines** with **10 working implementations** (4 in OSPP, 2 in DSA, 2 in Web Technology, 2 in DBMS), accompanied by working backend endpoints, MySQL 8.x database schemas, and interactive web demonstration interfaces.
 
-| Engine | Implementation 1 | Implementation 2 | Backend Module / Controller | Primary API Route | Frontend Demonstration Page |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **1. OSPP** | First-Come, First-Served (FCFS) Scheduling | Priority Scheduling (Arrival Time Aware) | `backend/engines/ospp/fcfsScheduler.js`<br>`backend/engines/ospp/priorityScheduler.js` | `POST /api/ospp/fcfs`<br>`POST /api/ospp/priority` | `pages/admin/ospp-fcfs.html`<br>`pages/admin/ospp-priority.html` |
-| **2. DSA** | Interval Overlap Detection (`start2 < end1 && end2 > start1`) | Greedy Room Allocation (Min-Heap Interval Partitioning) | `backend/algorithms/intervalDetection.js`<br>`backend/algorithms/greedyRoomAllocation.js` | `POST /api/algorithms/check-conflict`<br>`POST /api/algorithms/allocate-rooms` | `pages/admin/interval-detection.html`<br>`pages/admin/greedy-allocation.html` |
-| **3. Web Tech** | Client & Server Form Validation Layer | Role-Based Access Control (RBAC) & Middleware | `frontend/js/validation.js`<br>`backend/middleware/validationMiddleware.js`<br>`backend/middleware/roleMiddleware.js` | `POST /api/webtech/validate-demo`<br>`POST /api/webtech/simulate-rbac` | `pages/admin/web-form-validation.html`<br>`pages/admin/web-rbac.html` |
-| **4. Software Eng** | Requirement Traceability Matrix (RTM) | Automated Test Case Execution & Results Tracking | `backend/engines/se/traceabilityData.js`<br>`backend/engines/se/testRunner.js` | `GET /api/se/traceability`<br>`POST /api/se/run-tests` | `pages/admin/se-traceability.html`<br>`pages/admin/se-testing-dashboard.html` |
-| **5. DBMS** | ACID Transactions & Rollback Concurrency | MySQL Stored Procedures & Automated Triggers | `backend/controllers/dbmsController.js`<br>`backend/database/stored_procedure.sql`<br>`backend/database/trigger.sql` | `POST /api/dbms/transaction-demo`<br>`POST /api/dbms/execute-procedure` | `pages/admin/dbms-transaction.html`<br>`pages/admin/dbms-procedures.html` |
+| Engine | Implementations | Backend Module / Controller | Primary API Route | Frontend Demonstration Page |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. OSPP** | FCFS Scheduling, Priority Scheduling, Semaphore Mutex, Banker's Deadlock Avoidance | `engines/engine-1-ospp/` | `POST /api/ospp/fcfs`, `/priority`, `/semaphore`, `/bankers` | `pages/admin/ospp-fcfs.html`, `ospp-priority.html`, `ospp-semaphore.html`, `ospp-bankers.html` |
+| **2. DSA** | Interval Overlap Detection, Greedy Room Allocation | `engines/engine-2-dsa/` | `POST /api/algorithms/check-conflict`, `/allocate-rooms` | `pages/admin/interval-detection.html`, `greedy-allocation.html` |
+| **3. Web Tech** | Client & Server Form Validation, Role-Based Access Control (RBAC) | `frontend/js/validation.js`, `backend/middleware/` | `POST /api/webtech/validate-demo`, `/simulate-rbac` | `pages/admin/web-form-validation.html`, `web-rbac.html` |
+| **4. DBMS** | Transactions & Rollback *(In-Memory Simulation)*, Stored Procedures & Triggers | `backend/controllers/dbmsController.js`, `database/procedures/` | `POST /api/dbms/transaction-demo`, `/execute-procedure` | `pages/admin/dbms-transaction.html`, `dbms-procedures.html` |
 
 ---
 
@@ -110,40 +109,7 @@ The Placement Drive and Candidate Approval Management System has been fully deve
 
 ---
 
-### Engine 4: Software Engineering
-
-#### Implementation 1: Requirement Traceability Matrix (RTM)
-* **Files Created:**
-  * Data Source: `backend/engines/se/traceabilityData.js`
-  * API Route: `GET /api/se/traceability`
-  * Frontend UI: `frontend/pages/admin/se-traceability.html`
-* **Contents:** 13 verified requirements (9 Functional, 4 Non-Functional) mapped to unique IDs (`REQ01` – `REQ13`), architectural modules, test cases (`TC01` – `TC13`), and implementation statuses.
-* **Demonstration Features:** Filter by Functional / Non-Functional, live requirement counter, direct links to test dashboard.
-* **Real Project Integration:** Provides verifiable engineering governance proving all faculty requirements are met with zero orphaned code.
-
-#### Implementation 2: Automated Test Execution & Result Tracking Dashboard
-* **Files Created:**
-  * Test Runner: `backend/engines/se/testRunner.js`
-  * API Route: `POST /api/se/run-tests`
-  * Frontend UI: `frontend/pages/admin/se-testing-dashboard.html`
-* **Executed Test Cases:**
-  * `TC01`: Student registration form validation (Valid/Invalid inputs) $\to$ **PASS**
-  * `TC02`: User authentication & role mapping $\to$ **PASS**
-  * `TC03`: Placement drive application eligibility (CGPA cutoff) $\to$ **PASS**
-  * `TC04`: HR candidate shortlisting & state transition $\to$ **PASS**
-  * `TC05`: Interview scheduling time window bounds check $\to$ **PASS**
-  * `TC06`: DSA interval overlap detection (Conflict case) $\to$ **PASS**
-  * `TC07`: DSA boundary touch non-conflict case $\to$ **PASS**
-  * `TC08`: DSA greedy room allocation (4-session test: 2 rooms) $\to$ **PASS**
-  * `TC09`: OSPP First-Come, First-Served scheduling metrics $\to$ **PASS**
-  * `TC10`: OSPP Priority scheduling with arrival times $\to$ **PASS**
-  * `TC11`: DBMS ACID transaction rollback on conflict $\to$ **PASS**
-  * `TC12`: Role-based access control middleware security $\to$ **PASS**
-* **Metrics:** **12/12 Passed (100.0%)**, Execution Time: **2 ms**. No mock or randomized results.
-
----
-
-### Engine 5: DBMS
+### Engine 4: DBMS
 
 #### Implementation 1: ACID Transactions & Concurrency Rollback
 * **Files Created:**

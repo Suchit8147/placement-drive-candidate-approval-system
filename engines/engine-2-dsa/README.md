@@ -22,7 +22,7 @@ Provides deterministic conflict detection and optimal room partitioning for inte
 - **Output:** `{ algorithm, totalInterviews, totalRoomsRequired, timeComplexity, spaceComplexity, sortedSchedules, allocationSteps, finalRoomAllocations }`
 
 ## Dependencies
-- Used by `backend/routes/algorithmRoutes.js`, `backend/controllers/interviewController.js`, `backend/controllers/roomController.js`, `backend/controllers/dbmsController.js`, and `engines/engine-4-software-engineering/testing-dashboard/testRunner.js`.
+- Used by `backend/routes/algorithmRoutes.js`, `backend/controllers/interviewController.js`, `backend/controllers/roomController.js`, and `backend/controllers/dbmsController.js`.
 
 ## Execution Instructions
 - **CLI Verification:** `npm run test-all`

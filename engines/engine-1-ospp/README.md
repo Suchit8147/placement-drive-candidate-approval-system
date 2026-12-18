@@ -39,7 +39,7 @@ Models OS-level CPU/task scheduling, mutual exclusion, and deadlock avoidance fo
 
 ## Dependencies
 - `backend/routes/osppRoutes.js` (Express router mounted at `/api/ospp`)
-- `engines/engine-4-software-engineering/testing-dashboard/testRunner.js` (imports `runFCFS`, `runPriorityScheduling`)
+- `tests/engine-tests/test_all_engines.js` & `tests/engine-tests/test_all_endpoints.js`
 
 ## Execution Instructions
 - **CLI Verification:** `npm run test-all`

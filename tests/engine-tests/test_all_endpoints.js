@@ -112,19 +112,11 @@ async function testAllEndpoints() {
   });
   console.log('✓ /api/webtech/simulate-rbac (Student -> Admin):', rbac.data.status, 'Forbidden =', !rbac.data.isAuthorized);
 
-  // 8. Software Engineering RTM
-  const rtm = await request('GET', '/api/se/traceability');
-  console.log('✓ /api/se/traceability:', rtm.status, 'Requirements =', rtm.data.totalRequirements);
-
-  // 9. Software Engineering Test Runner
-  const seTests = await request('POST', '/api/se/run-tests');
-  console.log('✓ /api/se/run-tests:', seTests.status, 'Passed =', `${seTests.data.data.passedCount}/${seTests.data.data.totalTestCases}`);
-
-  // 10. DBMS Transaction Demo
+  // 8. DBMS Transaction Demo
   const txDemo = await request('POST', '/api/dbms/transaction-demo', { roomId: 1 });
   console.log('✓ /api/dbms/transaction-demo:', txDemo.status, txDemo.data.summary.databaseIntegrity);
 
-  // 11. DBMS Stored Procedure & Trigger
+  // 9. DBMS Stored Procedure & Trigger
   const spDemo = await request('POST', '/api/dbms/execute-procedure', {
     applicationId: 1,
     newStatus: 'selected',
@@ -132,7 +124,7 @@ async function testAllEndpoints() {
   });
   console.log('✓ /api/dbms/execute-procedure:', spDemo.status, spDemo.data.storedProcedure.procedureName);
 
-  // 12. Placement Data Endpoints
+  // 10. Placement Data Endpoints
   const drives = await request('GET', '/api/placement/drives');
   console.log('✓ /api/placement/drives:', drives.status, 'Count =', drives.data.drives.length);
 

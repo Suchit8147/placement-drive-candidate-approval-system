@@ -1,7 +1,7 @@
 # System Architecture & Technical Blueprint
 ## Placement Drive and Candidate Approval Management System
 **Project Theme:** Conflict Resource Allocation  
-**Academic Disciplines:** OSPP, DSA, Web Technology, Software Engineering, DBMS
+**Academic Disciplines:** OSPP, DSA, Web Technology, DBMS
 
 ---
 
@@ -49,8 +49,7 @@ graph TD
         Engine_OSPP["Engine 1: OSPP Concurrency & Lock Engine"]
         Engine_DSA["Engine 2: DSA Resource Allocation Engine"]
         Engine_Web["Engine 3: Web Session & State Engine"]
-        Engine_SE["Engine 4: Business Logic & Workflow Engine"]
-        Engine_DBMS["Engine 5: DBMS Transactional & Stored Proc Layer"]
+        Engine_DBMS["Engine 4: DBMS Transactional & Stored Proc Layer"]
     end
 
     subgraph DataLayer ["Data Persistence Layer (MySQL 8.x on XAMPP)"]
@@ -216,7 +215,7 @@ graph LR
 
 ---
 
-### Engine 4: Software Engineering
+### System Use Case & Workflow Model
 
 #### UML Use Case Diagram
 ```mermaid
@@ -298,7 +297,7 @@ sequenceDiagram
 
 ---
 
-### Engine 5: DBMS (Relational Schema & Database Engineering)
+### Engine 4: DBMS (Relational Schema & Database Engineering)
 
 - **Platform:** MySQL 8.x under XAMPP / phpMyAdmin.
 - **Normalization:** Fully normalized to **3NF / BCNF**, eliminating insertion, update, and deletion anomalies.

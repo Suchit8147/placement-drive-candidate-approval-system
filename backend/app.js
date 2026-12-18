@@ -7,7 +7,6 @@ const webTechRoutes = require('./routes/webTechRoutes');
 const osppRoutes = require('./routes/osppRoutes');
 const algorithmRoutes = require('./routes/algorithmRoutes');
 const dbmsRoutes = require('./routes/dbmsRoutes');
-const seRoutes = require('./routes/seRoutes');
 const placementRoutes = require('./routes/placementRoutes');
 
 const app = express();
@@ -27,7 +26,6 @@ app.use('/api/webtech', webTechRoutes);
 app.use('/api/ospp', osppRoutes);
 app.use('/api/algorithms', algorithmRoutes);
 app.use('/api/dbms', dbmsRoutes);
-app.use('/api/se', seRoutes);
 app.use('/api/placement', placementRoutes);
 
 // Health check endpoint

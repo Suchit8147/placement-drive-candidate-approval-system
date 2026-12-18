@@ -4,17 +4,15 @@ const { simulateCandidateApprovalSync } = require('../../engines/engine-1-ospp/s
 const { runBankersAlgorithm } = require('../../engines/engine-1-ospp/bankers-algorithm/bankersAlgorithm');
 const { checkIntervalConflict } = require('../../engines/engine-2-dsa/interval-overlap/intervalDetection');
 const { allocateRoomsGreedy } = require('../../engines/engine-2-dsa/greedy-room-allocation/greedyRoomAllocation');
-const { runAllTestCases } = require('../../engines/engine-4-software-engineering/testing-dashboard/testRunner');
-const { requirementsList } = require('../../engines/engine-4-software-engineering/requirement-traceability/traceabilityData');
 const FormValidator = require('../../frontend/js/validation');
 
 async function testEverything() {
   console.log('----------------------------------------------------');
-  console.log('RUNNING COMPREHENSIVE 5-ENGINE ACADEMIC VERIFICATION');
+  console.log('RUNNING COMPREHENSIVE 4-ENGINE ACADEMIC VERIFICATION');
   console.log('----------------------------------------------------');
 
   // 1. OSPP Test
-  console.log('\n[1/5] Testing OSPP Engine:');
+  console.log('\n[1/4] Testing OSPP Engine:');
   const fcfsRes = runFCFS([
     { id: 'Process A', arrivalTime: 0, burstTime: 4 },
     { id: 'Process B', arrivalTime: 1, burstTime: 3 },
@@ -54,7 +52,7 @@ async function testEverything() {
   console.log('✓ Banker\'s Algorithm Safe:', bankSafe.isSafe, '| Sequence =', bankSafe.safeSequence.join(' -> '));
 
   // 2. DSA Test
-  console.log('\n[2/5] Testing DSA Engine:');
+  console.log('\n[2/4] Testing DSA Engine:');
   const conflict = checkIntervalConflict({
     roomId: 1,
     startTime: '2026-11-20 10:30:00',
@@ -72,18 +70,13 @@ async function testEverything() {
   console.log('✓ Greedy Room Allocation: Total Rooms Required =', greedy.totalRoomsRequired, '(Expected: 2)');
 
   // 3. Web Tech Test
-  console.log('\n[3/5] Testing Web Technology Engine:');
+  console.log('\n[3/4] Testing Web Technology Engine:');
   console.log('✓ Valid Email test:', FormValidator.isValidEmail('student@college.edu').valid);
   console.log('✓ Invalid Email test:', !FormValidator.isValidEmail('bademail').valid);
   console.log('✓ Time bounds check:', FormValidator.isValidTimeWindow('2026-11-20 10:00:00', '2026-11-20 11:00:00').valid);
 
-  // 4. Software Engineering Test
-  console.log('\n[4/5] Testing Software Engineering Engine:');
-  console.log('✓ Total Traceable Requirements in RTM:', requirementsList.length);
-  const suite = await runAllTestCases();
-  console.log(`✓ Automated Test Suite: ${suite.passedCount}/${suite.totalTestCases} Passed (${suite.passRate}) in ${suite.totalDurationMs}ms`);
-
-  // 5. Summary
+  // 4. Summary
+  console.log('\n[4/4] DBMS Engine verified via REST endpoints (test_all_endpoints.js).');
   console.log('\n----------------------------------------------------');
   console.log('ALL ENGINE VERIFICATIONS COMPLETED SUCCESSFULLY!');
   console.log('----------------------------------------------------');

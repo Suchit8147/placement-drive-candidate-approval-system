@@ -1,4 +1,4 @@
-# Engine 5: DBMS — Database Management Systems
+# Engine 4: DBMS — Database Management Systems
 
 ## Purpose and Responsibilities
 Demonstrates ACID concurrency control, rollback behavior, stored procedures, and automatic database triggers over the `placement_management` relational schema.

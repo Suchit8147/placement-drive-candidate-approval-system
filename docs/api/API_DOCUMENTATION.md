@@ -27,11 +27,7 @@ Base URL: `http://localhost:5000`
 - `GET /api/webtech/interviewer-only` — Protected (`interviewer`)
 - `POST /api/webtech/simulate-rbac` — Body: `{ simulatedRole, targetResource }`
 
-## Engine 4: Software Engineering (`/api/se`)
-- `GET /api/se/traceability` — Returns Requirement Traceability Matrix (`REQ01`–`REQ13`)
-- `POST /api/se/run-tests` — Executes `runAllTestCases()` (`TC01`–`TC12`)
-
-## Engine 5: DBMS (`/api/dbms`)
+## Engine 4: DBMS (`/api/dbms`)
 - `POST /api/dbms/transaction-demo` — Runs in-memory concurrent transaction & rollback simulation
 - `POST /api/dbms/execute-procedure` — Executes `sp_update_application_status` (MySQL or in-memory fallback) and returns trigger notification
 
