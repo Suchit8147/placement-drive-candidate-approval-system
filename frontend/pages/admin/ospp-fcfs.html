@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OSPP Impl 1: FCFS Scheduling | Placement MS</title>
+  <title>Candidate Verification Queue | Placement MS</title>
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body>
@@ -14,6 +14,7 @@
       <a href="dashboard.html">Admin Dashboard</a>
       <a href="ospp-fcfs.html" class="active">FCFS</a>
       <a href="ospp-priority.html">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
       <a href="interval-detection.html">DSA Interval</a>
       <a href="greedy-allocation.html">DSA Greedy</a>
     </div>
@@ -23,8 +24,8 @@
     <div class="page-header">
       <div>
         <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 1</div>
-        <h1 class="page-title">First-Come, First-Served (FCFS) Scheduling</h1>
-        <p class="page-subtitle">Schedules interview-related processes strictly in order of their arrival time.</p>
+        <h1 class="page-title">Candidate Verification Queue (FCFS)</h1>
+        <p class="page-subtitle">Verifies candidate applications in the order they were submitted.</p>
       </div>
       <div>
         <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
@@ -35,49 +36,49 @@
       <!-- Input Section -->
       <div class="card">
         <div class="card-title">
-          <span>Input Process Table</span>
-          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadPreset()">Load Preset</button>
+          <span>Candidate Verification Queue</span>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadPreset()">Load Candidate Preset</button>
         </div>
         <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-          Configure candidate verification or interview queue processes with arrival and burst times:
+          Enter each candidate's application date and time and estimated verification duration:
         </p>
 
         <form id="fcfs-form">
           <table class="table" id="process-input-table">
             <thead>
               <tr>
-                <th>Process ID</th>
-                <th>Arrival Time</th>
-                <th>Burst Time</th>
+                <th>Candidate ID</th>
+                <th>Application Date &amp; Time</th>
+                <th>Verification Duration</th>
                 <th>Action</th>
               </tr>
             </thead>
             <tbody id="process-tbody">
               <!-- Default rows -->
               <tr>
-                <td><input type="text" class="form-control" value="P1" required></td>
-                <td><input type="number" class="form-control" value="0" min="0" required></td>
+                <td><input type="text" class="form-control" value="C101" required></td>
+                <td><input type="datetime-local" class="form-control" value="2026-11-24T09:00" step="60" required></td>
                 <td><input type="number" class="form-control" value="5" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
               </tr>
               <tr>
-                <td><input type="text" class="form-control" value="P2" required></td>
-                <td><input type="number" class="form-control" value="2" min="0" required></td>
+                <td><input type="text" class="form-control" value="C102" required></td>
+                <td><input type="datetime-local" class="form-control" value="2026-11-24T09:02" step="60" required></td>
                 <td><input type="number" class="form-control" value="3" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
               </tr>
               <tr>
-                <td><input type="text" class="form-control" value="P3" required></td>
-                <td><input type="number" class="form-control" value="4" min="0" required></td>
+                <td><input type="text" class="form-control" value="C103" required></td>
+                <td><input type="datetime-local" class="form-control" value="2026-11-24T09:04" step="60" required></td>
                 <td><input type="number" class="form-control" value="2" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
               </tr>
             </tbody>
           </table>
 
           <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Process</button>
-            <button type="submit" class="btn btn-primary" id="btn-run">▶ Run FCFS</button>
+            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Candidate</button>
+            <button type="submit" class="btn btn-primary" id="btn-run">▶ Run Candidate Verification</button>
           </div>
         </form>
 
@@ -89,55 +90,55 @@
 
       <!-- Output Section -->
       <div class="card">
-        <div class="card-title">Execution Results & Gantt Chart</div>
+        <div class="card-title">Candidate Verification Results & Timeline</div>
         <div id="output-placeholder" style="color: var(--text-muted); text-align: center; padding: 3rem 1rem;">
-          Click "Run FCFS" to view schedule execution order, Gantt chart, and calculated times.
+          Run candidate verification to view the processing order, timeline, and verification times.
         </div>
 
         <div id="output-content" style="display: none;">
-          <!-- Execution Order & Averages -->
+          <!-- Candidate Verification Order & Averages -->
           <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
             <div style="flex: 1; background: #e0f2fe; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #0369a1; font-weight: 700; text-transform: uppercase;">Average Waiting Time</span>
+              <span style="font-size: 0.75rem; color: #0369a1; font-weight: 700; text-transform: uppercase;">Average Candidate Waiting Time</span>
               <div id="avg-wt" style="font-size: 1.4rem; font-weight: 800; color: #0284c7;">--</div>
             </div>
             <div style="flex: 1; background: #fef3c7; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #92400e; font-weight: 700; text-transform: uppercase;">Average Turnaround Time</span>
+              <span style="font-size: 0.75rem; color: #92400e; font-weight: 700; text-transform: uppercase;">Average Verification Completion Time</span>
               <div id="avg-tat" style="font-size: 1.4rem; font-weight: 800; color: #d97706;">--</div>
             </div>
             <div style="flex: 1; background: #d1fae5; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Execution Order</span>
+              <span style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Candidate Verification Order</span>
               <div id="exec-order" style="font-size: 1.1rem; font-weight: 800; color: #059669;">--</div>
             </div>
           </div>
 
-          <!-- Gantt Chart -->
-          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Visual Gantt Chart</h4>
+          <!-- Candidate Verification Timeline -->
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Candidate Verification Timeline</h4>
           <div class="gantt-container">
             <div class="gantt-bar-wrap" id="gantt-bar"></div>
             <div class="gantt-ticks" id="gantt-ticks"></div>
           </div>
 
-          <!-- Results Table -->
-          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Process Timings Breakdown</h4>
+          <!-- Candidate Verification Report -->
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Candidate Verification Report</h4>
           <div class="table-responsive">
             <table class="table">
               <thead>
                 <tr>
-                  <th>Process</th>
-                  <th>Arrival (AT)</th>
-                  <th>Burst (BT)</th>
-                  <th>Completion (CT)</th>
-                  <th>Turnaround (TAT)</th>
-                  <th>Waiting (WT)</th>
+                  <th>Candidate ID</th>
+                  <th>Application Date &amp; Time</th>
+                  <th>Verification Duration (minutes)</th>
+                  <th>Verification Completion Date &amp; Time</th>
+                  <th>Total Verification Time (minutes)</th>
+                  <th>Candidate Waiting Time (minutes)</th>
                 </tr>
               </thead>
               <tbody id="results-tbody"></tbody>
             </table>
           </div>
 
-          <!-- Step by Step Log -->
-          <h4 style="font-size: 0.9rem; margin: 1rem 0 0.5rem 0; color: var(--primary);">Execution Step-by-Step Log</h4>
+          <!-- Candidate Verification Log -->
+          <h4 style="font-size: 0.9rem; margin: 1rem 0 0.5rem 0; color: var(--primary);">Candidate Verification Step-by-Step Log</h4>
           <div id="step-log" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.75rem; border-radius: 6px; font-family: monospace; font-size: 0.8rem; max-height: 140px; overflow-y: auto;"></div>
         </div>
       </div>
@@ -149,15 +150,39 @@
   </footer>
 
   <script>
+    function toLocalDateTimeInputValue(date) {
+      const pad = value => String(value).padStart(2, '0');
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatDateTime(minuteTimestamp) {
+      const date = new Date(minuteTimestamp * 60000);
+      if (Number.isNaN(date.getTime())) throw new Error('Invalid application date or verification time.');
+
+      const pad = value => String(value).padStart(2, '0');
+      const hour = date.getHours();
+      const hour12 = hour % 12 || 12;
+      const meridiem = hour < 12 ? 'AM' : 'PM';
+      return `${pad(date.getDate())}-${pad(date.getMonth() + 1)}-${date.getFullYear()} ${pad(hour12)}:${pad(date.getMinutes())} ${meridiem}`;
+    }
+
+    function toMinuteTimestamp(value) {
+      const timestamp = new Date(value).getTime();
+      return Number.isFinite(timestamp) ? Math.floor(timestamp / 60000) : null;
+    }
+
     function addRow() {
       const tbody = document.getElementById('process-tbody');
       const count = tbody.querySelectorAll('tr').length + 1;
+      const applicationDate = new Date();
+      applicationDate.setSeconds(0, 0);
+      applicationDate.setMinutes(applicationDate.getMinutes() + count * 2);
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><input type="text" class="form-control" value="P${count}" required></td>
-        <td><input type="number" class="form-control" value="${count * 2}" min="0" required></td>
+        <td><input type="text" class="form-control" value="C${100 + count}" required></td>
+        <td><input type="datetime-local" class="form-control" value="${toLocalDateTimeInputValue(applicationDate)}" step="60" required></td>
         <td><input type="number" class="form-control" value="3" min="1" required></td>
-        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
       `;
       tbody.appendChild(tr);
     }
@@ -167,33 +192,50 @@
       if (tbody.querySelectorAll('tr').length > 1) {
         btn.closest('tr').remove();
       } else {
-        alert('At least one process is required.');
+        alert('At least one candidate is required.');
       }
     }
 
     function loadPreset() {
       const tbody = document.getElementById('process-tbody');
+      const baseTime = '2026-11-24T09:00';
       tbody.innerHTML = `
-        <tr><td><input type="text" class="form-control" value="Candidate A" required></td><td><input type="number" class="form-control" value="0" min="0" required></td><td><input type="number" class="form-control" value="4" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
-        <tr><td><input type="text" class="form-control" value="Candidate B" required></td><td><input type="number" class="form-control" value="1" min="0" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
-        <tr><td><input type="text" class="form-control" value="Candidate C" required></td><td><input type="number" class="form-control" value="3" min="0" required></td><td><input type="number" class="form-control" value="1" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="Candidate A" required></td><td><input type="datetime-local" class="form-control" value="${baseTime}" step="60" required></td><td><input type="number" class="form-control" value="4" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="Candidate B" required></td><td><input type="datetime-local" class="form-control" value="2026-11-24T09:01" step="60" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="Candidate C" required></td><td><input type="datetime-local" class="form-control" value="2026-11-24T09:03" step="60" required></td><td><input type="number" class="form-control" value="1" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
       `;
       document.getElementById('fcfs-form').dispatchEvent(new Event('submit'));
     }
 
     document.getElementById('fcfs-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const rows = document.querySelectorAll('#process-tbody tr');
-      const processes = [];
+      const form = e.currentTarget;
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
 
-      rows.forEach(tr => {
+      const rows = document.querySelectorAll('#process-tbody tr');
+      const candidates = Array.from(rows, tr => {
         const inputs = tr.querySelectorAll('input');
-        processes.push({
+        return {
           id: inputs[0].value.trim(),
-          arrivalTime: parseInt(inputs[1].value, 10),
-          burstTime: parseInt(inputs[2].value, 10)
-        });
+          applicationTime: toMinuteTimestamp(inputs[1].value),
+          burstTime: Number(inputs[2].value)
+        };
       });
+
+      if (candidates.some(candidate => candidate.applicationTime === null)) {
+        alert('Enter a valid application date and time for every candidate.');
+        return;
+      }
+
+      const firstApplicationTime = Math.min(...candidates.map(candidate => candidate.applicationTime));
+      const processes = candidates.map(candidate => ({
+        id: candidate.id,
+        arrivalTime: candidate.applicationTime - firstApplicationTime,
+        burstTime: candidate.burstTime
+      }));
 
       try {
         const res = await fetch('/api/ospp/fcfs', {
@@ -211,8 +253,8 @@
         document.getElementById('output-content').style.display = 'block';
 
         // Set metrics
-        document.getElementById('avg-wt').innerText = `${data.metrics.averageWaitingTime} units`;
-        document.getElementById('avg-tat').innerText = `${data.metrics.averageTurnaroundTime} units`;
+        document.getElementById('avg-wt').innerText = `${data.metrics.averageWaitingTime} minutes`;
+        document.getElementById('avg-tat').innerText = `${data.metrics.averageTurnaroundTime} minutes`;
         document.getElementById('exec-order').innerText = data.executionOrder.join(' → ');
 
         // Populate table
@@ -222,9 +264,9 @@
           tbody.innerHTML += `
             <tr>
               <td><strong>${r.id}</strong></td>
-              <td>${r.arrivalTime}</td>
+              <td>${formatDateTime(firstApplicationTime + r.arrivalTime)}</td>
               <td>${r.burstTime}</td>
-              <td>${r.completionTime}</td>
+              <td>${formatDateTime(firstApplicationTime + r.completionTime)}</td>
               <td><strong>${r.turnaroundTime}</strong></td>
               <td><strong>${r.waitingTime}</strong></td>
             </tr>
@@ -251,14 +293,24 @@
           barWrap.appendChild(div);
         });
 
-        ticksWrap.innerHTML = `<span>0</span>`;
+        const appendTick = minuteOffset => {
+          const tick = document.createElement('span');
+          tick.textContent = formatDateTime(firstApplicationTime + minuteOffset);
+          ticksWrap.appendChild(tick);
+        };
+        appendTick(data.ganttChart[0].startTime);
         data.ganttChart.forEach(block => {
-          ticksWrap.innerHTML += `<span>${block.endTime}</span>`;
+          appendTick(block.endTime);
         });
 
         // Step Log
         const logBox = document.getElementById('step-log');
-        logBox.innerHTML = data.stepByStepLog.map(l => `<div>${l}</div>`).join('');
+        logBox.innerHTML = '';
+        data.processResults.forEach((r, i) => {
+          const entry = document.createElement('div');
+          entry.textContent = `Step ${i + 1}: Candidate ${r.id} submitted at ${formatDateTime(firstApplicationTime + r.arrivalTime)}, verification started at ${formatDateTime(firstApplicationTime + r.startTime)}, completed at ${formatDateTime(firstApplicationTime + r.completionTime)}. (Candidate waiting time=${r.waitingTime} minutes, total verification time=${r.turnaroundTime} minutes)`;
+          logBox.appendChild(entry);
+        });
 
       } catch (err) {
         alert('Error: ' + err.message);

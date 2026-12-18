@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSPP Impl 6: Critical Section Synchronization | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">FCFS</a>
+      <a href="ospp-priority.html">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
+      <a href="ospp-reader-writer.html">Reader-Writer</a>
+      <a href="ospp-multithreading.html">Multithreading</a>
+      <a href="ospp-critical-section.html" class="active">Critical Section</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 6</div>
+        <h1 class="page-title">Critical Section (Protected Candidate Status Updates)</h1>
+        <p class="page-subtitle">Protects concurrent candidate placement status updates with a per-application Mutex lock and MySQL row locking so only one coordinator enters the Critical Section at a time.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 1.5rem;">
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--primary);">
+        <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 0.4rem;">🔒 Mutual Exclusion &amp; Data Consistency</h3>
+        <p style="font-size: 0.85rem; color: var(--text-main); margin: 0;">
+          When Coordinator A and Coordinator B attempt to update the same candidate's status simultaneously (e.g., <code>Interview Scheduled</code> → <code>Selected</code> vs <code>Rejected</code>), Coordinator B waits until Coordinator A exits the Critical Section and releases the mutex.
+        </p>
+      </div>
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent); background: #faf5ff;">
+        <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.4rem;">⚙️ Real Backend Integration</h3>
+        <p style="font-size: 0.85rem; color: #4338ca; margin: 0;">
+          Wired directly into <code>PUT /api/placement/applications/:id/status</code> using <code>candidateStatusMutex.runInCriticalSection</code> and MySQL <code>SELECT ... FOR UPDATE</code> transactions.
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Simulation Controls -->
+      <div class="card">
+        <div class="card-title">
+          <span>Concurrent Coordinators Simulation</span>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadLiveLogs()">↻ Load Live API Logs</button>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="cs-app-select">Target Candidate Application (From DB)</label>
+          <select id="cs-app-select" class="form-control">
+            <option value="">Loading applications...</option>
+          </select>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="cs-status-a">Coordinator A New Status</label>
+            <select id="cs-status-a" class="form-control">
+              <option value="Selected" selected>Selected</option>
+              <option value="Shortlisted">Shortlisted</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="cs-status-b">Coordinator B New Status</label>
+            <select id="cs-status-b" class="form-control">
+              <option value="Rejected" selected>Rejected</option>
+              <option value="Selected">Selected</option>
+              <option value="Shortlisted">Shortlisted</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+          <button type="button" class="btn btn-primary" onclick="runSimulation()">▶ Simulate Simultaneous Updates</button>
+        </div>
+
+        <div id="cs-summary-banner" class="info-callout" style="margin-top: 1.25rem;">
+          Click <strong>Simulate Simultaneous Updates</strong> to execute two concurrent coordinator updates protected by the Critical Section mutex.
+        </div>
+      </div>
+
+      <!-- Summary Result -->
+      <div class="card">
+        <div class="card-title">Critical Section Outcome</div>
+
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1rem; text-align: center;">
+          <div style="background: #d1fae5; padding: 0.85rem; border-radius: 8px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #065f46; text-transform: uppercase;">Mutual Exclusion</div>
+            <div id="cs-mutex-ok" style="font-size: 1.35rem; font-weight: 800; color: #059669;">--</div>
+          </div>
+          <div style="background: #e0f2fe; padding: 0.85rem; border-radius: 8px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #0369a1; text-transform: uppercase;">Final Status</div>
+            <div id="cs-final-status" style="font-size: 1.15rem; font-weight: 800; color: #0284c7; margin-top: 0.15rem;">--</div>
+          </div>
+        </div>
+
+        <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Serialized Update History</h4>
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.82rem;">
+            <thead>
+              <tr>
+                <th>Coordinator</th>
+                <th>From Status</th>
+                <th>To Status</th>
+                <th>Waited?</th>
+              </tr>
+            </thead>
+            <tbody id="cs-history-tbody">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No simulation run yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Execution Trace -->
+    <div class="card">
+      <div class="card-title">Critical Section Lock &amp; Execution Trace</div>
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Action</th>
+              <th>Resource Key</th>
+              <th>Coordinator</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="cs-logs-tbody">
+            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Run a simulation or load live API logs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    let dbApps = [];
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    async function loadApplications() {
+      const sel = document.getElementById('cs-app-select');
+      try {
+        const res = await fetch('/api/placement/applications');
+        const json = await res.json();
+        dbApps = json.applications || [];
+        if (dbApps.length === 0) {
+          sel.innerHTML = '<option value="1">Application #1 (Aarav Sharma - 1MS21CS001)</option>';
+          return;
+        }
+        sel.innerHTML = dbApps.map(a =>
+          `<option value="${a.id}">App #${a.id}: ${escapeHtml(a.student_name)} (${escapeHtml(a.usn)}) — ${escapeHtml(a.company_name)} [${escapeHtml(a.status)}]</option>`
+        ).join('');
+      } catch (err) {
+        sel.innerHTML = '<option value="1">Application #1 (Aarav Sharma - 1MS21CS001)</option>';
+      }
+    }
+
+    function renderLogs(logs) {
+      document.getElementById('cs-logs-tbody').innerHTML = (logs || []).map(l => `
+        <tr>
+          <td><strong>#${l.step}</strong></td>
+          <td><code>${escapeHtml(l.action)}</code></td>
+          <td><code>${escapeHtml(l.resourceKey)}</code></td>
+          <td><strong>${escapeHtml(l.actor)}</strong></td>
+          <td>${escapeHtml(l.message)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runSimulation() {
+      const selectedId = parseInt(document.getElementById('cs-app-select').value, 10) || 1;
+      const app = dbApps.find(a => a.id === selectedId);
+      const statusA = document.getElementById('cs-status-a').value;
+      const statusB = document.getElementById('cs-status-b').value;
+
+      const res = await fetch('/api/ospp/critical-section/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          candidate: {
+            applicationId: selectedId,
+            studentName: app ? app.student_name : 'Aarav Sharma',
+            usn: app ? app.usn : '1MS21CS001',
+            initialStatus: 'Interview Scheduled'
+          },
+          updates: [
+            { coordinator: 'Coordinator A', newStatus: statusA, holdMs: 25 },
+            { coordinator: 'Coordinator B', newStatus: statusB, holdMs: 10 }
+          ]
+        })
+      });
+
+      const json = await res.json();
+      if (!json.success) {
+        alert(json.message || 'Simulation failed');
+        return;
+      }
+
+      const d = json.data;
+      document.getElementById('cs-mutex-ok').textContent = d.mutualExclusionPreserved ? 'PRESERVED' : 'VIOLATED';
+      document.getElementById('cs-final-status').textContent = d.finalCandidateState.status;
+      document.getElementById('cs-summary-banner').textContent =
+        `Simulation complete for ${d.finalCandidateState.studentName} (${d.finalCandidateState.usn}). Final status: ${d.finalCandidateState.status} (updated by ${d.finalCandidateState.updatedBy}).`;
+
+      document.getElementById('cs-history-tbody').innerHTML = d.finalCandidateState.history.map(h => `
+        <tr>
+          <td><strong>${escapeHtml(h.coordinator)}</strong></td>
+          <td>${escapeHtml(h.fromStatus)}</td>
+          <td><span class="badge badge-info">${escapeHtml(h.toStatus)}</span></td>
+          <td>${h.waited ? `<span class="badge badge-warning">Waited behind ${escapeHtml(h.waitedBehind)}</span>` : '<span class="badge badge-success">Entered Immediately</span>'}</td>
+        </tr>
+      `).join('');
+
+      renderLogs(d.executionLogs);
+    }
+
+    async function loadLiveLogs() {
+      const res = await fetch('/api/ospp/critical-section/logs');
+      const json = await res.json();
+      if (json.success) {
+        document.getElementById('cs-summary-banner').textContent =
+          `Loaded ${json.logs.length} live Critical Section event(s) from application status updates.`;
+        renderLogs(json.logs);
+      }
+    }
+
+    loadApplications();
+  </script>
+</body>
+</html>

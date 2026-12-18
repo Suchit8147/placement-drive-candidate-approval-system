@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSPP Impl 4: Reader-Writer Synchronization | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">FCFS</a>
+      <a href="ospp-priority.html">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
+      <a href="ospp-reader-writer.html" class="active">Reader-Writer</a>
+      <a href="dbms-retrieval.html">DBMS Retrieval</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 4</div>
+        <h1 class="page-title">Reader–Writer Synchronization (Recruiters &amp; Coordinator)</h1>
+        <p class="page-subtitle">Allows multiple recruiters (readers) to view profiles, schedules, and results concurrently while giving the placement coordinator (writer) exclusive update access.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 1.5rem;">
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--primary);">
+        <h3 style="font-size: 1rem; color: var(--primary); margin-bottom: 0.4rem;">📖 Readers (Recruiters)</h3>
+        <p style="font-size: 0.85rem; color: var(--text-main); margin: 0;">
+          Multiple recruiters can simultaneously read candidate profiles, application status, interview schedules, and placement results when no coordinator update is active.
+        </p>
+      </div>
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent); background: #faf5ff;">
+        <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.4rem;">✍️ Writer (Placement Coordinator)</h3>
+        <p style="font-size: 0.85rem; color: #4338ca; margin: 0;">
+          Updates candidate details, schedules, approval statuses, or results with exclusive access. Waits for all active readers to finish, and blocks incoming readers until done.
+        </p>
+      </div>
+    </div>
+
+    <!-- Interactive Controls & Live Lock State -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">
+          <span>Interactive Reader–Writer Controls</span>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="resetRW()">Reset</button>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--primary); margin-bottom: 0.4rem;">Recruiters (Concurrent Readers)</div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-primary" onclick="sendOp('/api/ospp/reader-writer/read/start', { readerId: 'Recruiter 1 (Google)' })">▶ Start Read: Recruiter 1</button>
+            <button type="button" class="btn btn-outline" onclick="sendOp('/api/ospp/reader-writer/read/end', { readerId: 'Recruiter 1 (Google)' })">■ End Read: Recruiter 1</button>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+            <button type="button" class="btn btn-primary" onclick="sendOp('/api/ospp/reader-writer/read/start', { readerId: 'Recruiter 2 (Microsoft)' })">▶ Start Read: Recruiter 2</button>
+            <button type="button" class="btn btn-outline" onclick="sendOp('/api/ospp/reader-writer/read/end', { readerId: 'Recruiter 2 (Microsoft)' })">■ End Read: Recruiter 2</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--accent); margin-bottom: 0.4rem;">Placement Coordinator (Exclusive Writer)</div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-accent" onclick="sendOp('/api/ospp/reader-writer/write/start', { writerId: 'Placement Coordinator' })">✍️ Start Write (Coordinator)</button>
+            <button type="button" class="btn btn-success" onclick="sendOp('/api/ospp/reader-writer/write/end', { writerId: 'Placement Coordinator' })">✔ End Write (Release Lock)</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem;">
+          <button type="button" class="btn btn-outline" onclick="loadSnapshot()">📦 Read Live DB Snapshot (Read Lock)</button>
+          <button type="button" class="btn btn-outline" onclick="runTests()">🧪 Run Invariant Tests</button>
+        </div>
+
+        <div id="rw-action-msg" class="info-callout" style="margin-top: 1rem;">Ready.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Live Lock &amp; Queue State</div>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem; text-align: center;">
+          <div style="background: #f8fafc; padding: 0.75rem; border-radius: 8px; border: 1px solid var(--border);">
+            <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-muted);">readCount</div>
+            <div id="rw-readcount" style="font-size: 1.6rem; font-weight: 800; color: var(--primary);">0</div>
+          </div>
+          <div style="background: #e0f2fe; padding: 0.75rem; border-radius: 8px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #0369a1;">rwMutex</div>
+            <div id="rw-mutex" style="font-size: 1.6rem; font-weight: 800; color: #0284c7;">1</div>
+          </div>
+          <div style="background: #fef3c7; padding: 0.75rem; border-radius: 8px;">
+            <div style="font-size: 0.72rem; font-weight: 700; color: #92400e;">Resource State</div>
+            <div id="rw-status" style="font-size: 0.82rem; font-weight: 800; color: #78350f; margin-top: 0.4rem;">IDLE</div>
+          </div>
+        </div>
+
+        <div style="font-size: 0.85rem; line-height: 1.7; background: #f8fafc; padding: 0.85rem; border-radius: 6px; border: 1px solid var(--border);">
+          <div><strong>Active Readers:</strong> <span id="rw-active-readers">None</span></div>
+          <div><strong>Active Writer:</strong> <span id="rw-active-writer">None</span></div>
+          <div><strong>Waiting Readers Queue:</strong> <span id="rw-wait-readers">Empty</span></div>
+          <div><strong>Waiting Writers Queue:</strong> <span id="rw-wait-writers">Empty</span></div>
+        </div>
+
+        <div id="rw-snapshot-box" style="display: none; margin-top: 1rem; background: #f0fdf4; border-left: 4px solid var(--success); padding: 0.75rem; border-radius: 6px; font-size: 0.82rem;"></div>
+      </div>
+    </div>
+
+    <!-- Execution Log -->
+    <div class="card">
+      <div class="card-title">Synchronization Execution Trace</div>
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>Step</th>
+              <th>Actor</th>
+              <th>Role</th>
+              <th>Action</th>
+              <th>readCount</th>
+              <th>rwMutex</th>
+              <th>Details</th>
+            </tr>
+          </thead>
+          <tbody id="rw-logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderState(state) {
+      document.getElementById('rw-readcount').textContent = state.readCount;
+      document.getElementById('rw-mutex').textContent = state.rwMutex;
+      document.getElementById('rw-status').textContent = state.resourceStatus;
+      document.getElementById('rw-active-readers').textContent = state.activeReaders.length ? state.activeReaders.join(', ') : 'None';
+      document.getElementById('rw-active-writer').textContent = state.activeWriter || 'None';
+      document.getElementById('rw-wait-readers').textContent = state.waitingReaders.length ? state.waitingReaders.join(', ') : 'Empty';
+      document.getElementById('rw-wait-writers').textContent = state.waitingWriters.length ? state.waitingWriters.join(', ') : 'Empty';
+
+      const tbody = document.getElementById('rw-logs-tbody');
+      tbody.innerHTML = (state.logs || []).slice().reverse().map(log => `
+        <tr>
+          <td><strong>#${log.step}</strong></td>
+          <td>${escapeHtml(log.actor)}</td>
+          <td><span class="badge ${log.role === 'WRITER' ? 'badge-accent' : log.role === 'READER' ? 'badge-info' : 'badge-neutral'}">${escapeHtml(log.role)}</span></td>
+          <td><code>${escapeHtml(log.action)}</code></td>
+          <td>${log.readCount}</td>
+          <td>${log.rwMutex}</td>
+          <td>${escapeHtml(log.message)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function loadState() {
+      const res = await fetch('/api/ospp/reader-writer');
+      const json = await res.json();
+      if (json.success) renderState(json.data);
+    }
+
+    async function sendOp(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json();
+      document.getElementById('rw-action-msg').textContent = json.message || 'Action completed.';
+      if (json.state) renderState(json.state);
+    }
+
+    async function resetRW() {
+      const res = await fetch('/api/ospp/reader-writer/reset', { method: 'POST' });
+      const json = await res.json();
+      document.getElementById('rw-action-msg').textContent = json.message;
+      if (json.state) renderState(json.state);
+    }
+
+    async function loadSnapshot() {
+      const res = await fetch('/api/ospp/reader-writer/snapshot');
+      const json = await res.json();
+      const box = document.getElementById('rw-snapshot-box');
+      box.style.display = 'block';
+      if (json.success) {
+        box.innerHTML = `<strong>${escapeHtml(json.lockMode)}</strong> — Read from MySQL: ${json.counts.students} students, ${json.counts.applications} applications, ${json.counts.schedules} schedules, ${json.counts.results} results.`;
+      } else {
+        box.textContent = json.message || 'Failed to load snapshot.';
+      }
+    }
+
+    async function runTests() {
+      const res = await fetch('/api/ospp/reader-writer/test-suite');
+      const json = await res.json();
+      if (json.success) {
+        const d = json.data;
+        document.getElementById('rw-action-msg').textContent =
+          `Invariant Suite: ${d.passedCount}/${d.totalTests} passed (All Passed: ${d.allPassed}).`;
+      }
+    }
+
+    loadState();
+  </script>
+</body>
+</html>

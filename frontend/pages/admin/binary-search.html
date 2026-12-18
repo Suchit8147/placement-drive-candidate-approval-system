@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSA Impl 4: Binary Search by USN | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">DSA Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">OSPP FCFS</a>
+      <a href="interval-detection.html">DSA Interval</a>
+      <a href="greedy-allocation.html">DSA Greedy</a>
+      <a href="merge-sort.html">DSA Merge Sort</a>
+      <a href="binary-search.html" class="active">DSA Binary Search</a>
+      <a href="dbms-retrieval.html">DBMS Retrieval</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-accent" style="margin-bottom: 0.35rem; background: var(--accent-light); color: var(--accent);">Engine 2 – DSA • Implementation 4</div>
+        <h1 class="page-title">Binary Search (Student Lookup by USN)</h1>
+        <p class="page-subtitle">Sorts existing student records by USN and locates complete candidate and application details in O(log n) search steps.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <!-- Complexity Callout -->
+    <div class="card" style="background: #eef2ff; border-left: 4px solid var(--accent); padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.25rem;">⚡ Algorithm Principles:</h3>
+          <p style="font-size: 0.85rem; color: #3730a3; margin: 0;">
+            1. Sort student records by USN (primary search key).
+            2. Compare target USN with <code>mid</code>: return on match, move right if <code>mid &lt; target</code>, or move left if <code>mid &gt; target</code>.
+          </p>
+        </div>
+        <div style="text-align: right;">
+          <span class="badge badge-info" style="font-size: 0.85rem;">Search Time: O(log n)</span>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Auxiliary Space: O(1)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Input Section -->
+      <div class="card">
+        <div class="card-title">
+          <span>Search Student by USN</span>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadAvailableUsns()">Refresh DB USNs</button>
+        </div>
+
+        <form id="binary-search-form">
+          <div class="form-group">
+            <label class="form-label" for="usn-input">Enter Student USN *</label>
+            <div style="display: flex; gap: 0.5rem;">
+              <input type="text" id="usn-input" class="form-control" placeholder="e.g. 1MS21CS001" required>
+              <button type="submit" class="btn btn-primary">▶ Search</button>
+            </div>
+          </div>
+        </form>
+
+        <div style="margin-top: 1rem;">
+          <div style="font-size: 0.8rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.4rem;">Quick-Test Existing DB USNs:</div>
+          <div id="usn-chips" style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <span style="font-size: 0.8rem; color: var(--text-muted);">Loading USNs from MySQL...</span>
+          </div>
+          <div style="margin-top: 0.6rem;">
+            <button type="button" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.78rem;" onclick="quickSearch('1MS99ZZ999')">Test Missing USN (1MS99ZZ999)</button>
+          </div>
+        </div>
+
+        <div class="info-callout" style="margin-top: 1.5rem;">
+          <strong>Real Project Integration:</strong>
+          Uses live records from the MySQL <code>Students</code>, <code>Applications</code>, <code>PlacementDrives</code>, and <code>Companies</code> tables via <code>GET /api/algorithms/search-student?usn=...</code>, and is also embedded in the <a href="dashboard.html" style="color: var(--accent); font-weight: 600;">Admin Console → Students</a> tab.
+        </div>
+      </div>
+
+      <!-- Output Section -->
+      <div class="card">
+        <div class="card-title">Binary Search Result &amp; Trace</div>
+
+        <div id="bs-placeholder" style="color: var(--text-muted); text-align: center; padding: 3rem 1rem;">
+          Enter a USN and click "Search" to run Binary Search.
+        </div>
+
+        <div id="bs-not-found" style="display: none; background: #fee2e2; border-left: 4px solid var(--danger); padding: 1rem; border-radius: 6px; margin-bottom: 1rem;">
+          <strong style="color: #991b1b;">Student Not Found</strong>
+          <p id="bs-not-found-msg" style="margin: 0.25rem 0 0; font-size: 0.85rem; color: #7f1d1d;"></p>
+        </div>
+
+        <div id="bs-found" style="display: none;">
+          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; background: #f8fafc; padding: 1rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 1rem; font-size: 0.85rem;">
+            <div><strong>USN:</strong> <code id="res-usn">-</code></div>
+            <div><strong>Name:</strong> <span id="res-name">-</span></div>
+            <div><strong>Branch:</strong> <span id="res-branch">-</span></div>
+            <div><strong>CGPA:</strong> <span id="res-cgpa" class="badge badge-success">-</span></div>
+            <div style="grid-column: span 2;"><strong>Skills:</strong> <span id="res-skills">-</span></div>
+            <div style="grid-column: span 2;"><strong>Application Status Summary:</strong> <span id="res-status">-</span></div>
+          </div>
+
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Applied Companies &amp; Status</h4>
+          <div class="table-responsive" style="margin-bottom: 1rem;">
+            <table class="table" style="font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>Company</th>
+                  <th>Drive Role</th>
+                  <th>Stage</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="res-companies-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="bs-trace-wrap" style="display: none;">
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Binary Search Step Trace (<span id="bs-comparisons">0</span> comparison(s))</h4>
+          <div class="table-responsive">
+            <table class="table" style="font-size: 0.82rem;">
+              <thead>
+                <tr>
+                  <th>Step</th>
+                  <th>low</th>
+                  <th>mid</th>
+                  <th>high</th>
+                  <th>mid USN</th>
+                  <th>Decision</th>
+                </tr>
+              </thead>
+              <tbody id="bs-steps-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function loadAvailableUsns() {
+      const container = document.getElementById('usn-chips');
+      try {
+        const res = await fetch('/api/placement/students');
+        const json = await res.json();
+        if (!json.success || !Array.isArray(json.students) || json.students.length === 0) {
+          container.innerHTML = '<span style="font-size: 0.8rem; color: var(--text-muted);">No students found in database.</span>';
+          return;
+        }
+        container.innerHTML = json.students.map(s => `
+          <button type="button" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.78rem;" onclick="quickSearch('${escapeHtml(s.usn)}')">
+            ${escapeHtml(s.usn)} (${escapeHtml(s.name)})
+          </button>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = '<span style="font-size: 0.8rem; color: var(--danger);">Failed to load USNs.</span>';
+      }
+    }
+
+    function quickSearch(usn) {
+      document.getElementById('usn-input').value = usn;
+      runSearch(usn);
+    }
+
+    function renderTrace(steps = [], comparisons = 0) {
+      document.getElementById('bs-trace-wrap').style.display = 'block';
+      document.getElementById('bs-comparisons').textContent = comparisons;
+      document.getElementById('bs-steps-tbody').innerHTML = steps.map(st => `
+        <tr>
+          <td>${st.step}</td>
+          <td>${st.low}</td>
+          <td>${st.mid}</td>
+          <td>${st.high}</td>
+          <td><code>${escapeHtml(st.midUsn)}</code></td>
+          <td>${escapeHtml(st.action)}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function runSearch(usn) {
+      const trimmed = String(usn || '').trim();
+      if (!trimmed) return;
+
+      const res = await fetch(`/api/algorithms/search-student?usn=${encodeURIComponent(trimmed)}`);
+      const json = await res.json();
+
+      document.getElementById('bs-placeholder').style.display = 'none';
+      renderTrace(json.steps || [], json.comparisons || 0);
+
+      if (!res.ok || !json.found) {
+        document.getElementById('bs-found').style.display = 'none';
+        document.getElementById('bs-not-found').style.display = 'block';
+        document.getElementById('bs-not-found-msg').textContent =
+          `No student record matched USN "${trimmed}" across ${json.totalRecordsSorted || 0} sorted record(s).`;
+        return;
+      }
+
+      document.getElementById('bs-not-found').style.display = 'none';
+      document.getElementById('bs-found').style.display = 'block';
+
+      const s = json.student;
+      document.getElementById('res-usn').textContent = s.usn;
+      document.getElementById('res-name').textContent = s.name;
+      document.getElementById('res-branch').textContent = s.branch;
+      document.getElementById('res-cgpa').textContent = Number(s.cgpa).toFixed(2);
+      document.getElementById('res-skills').textContent = s.skills;
+      document.getElementById('res-status').textContent = s.applicationStatus;
+
+      const companiesTbody = document.getElementById('res-companies-tbody');
+      if (!s.appliedCompanies || s.appliedCompanies.length === 0) {
+        companiesTbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted);">No applications submitted yet.</td></tr>';
+      } else {
+        companiesTbody.innerHTML = s.appliedCompanies.map(app => `
+          <tr>
+            <td><strong>${escapeHtml(app.companyName)}</strong></td>
+            <td>${escapeHtml(app.jobRole)}</td>
+            <td>${escapeHtml(app.approvalStage)}</td>
+            <td><span class="badge badge-info">${escapeHtml(app.status)}</span></td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    document.getElementById('binary-search-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runSearch(document.getElementById('usn-input').value);
+    });
+
+    loadAvailableUsns();
+  </script>
+</body>
+</html>

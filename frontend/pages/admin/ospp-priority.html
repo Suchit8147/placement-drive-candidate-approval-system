@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OSPP Impl 2: Priority Scheduling | Placement MS</title>
+  <title>Candidate Prioritization &amp; Verification Queue | Placement MS</title>
   <link rel="stylesheet" href="../../css/style.css">
 </head>
 <body>
   <nav class="navbar">
-    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">Candidate Verification</span></a>
     <div class="nav-links">
       <a href="../../index.html">Home</a>
       <a href="dashboard.html">Admin Dashboard</a>
       <a href="ospp-fcfs.html">FCFS</a>
       <a href="ospp-priority.html" class="active">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
       <a href="interval-detection.html">DSA Interval</a>
       <a href="greedy-allocation.html">DSA Greedy</a>
     </div>
@@ -22,21 +23,20 @@
   <main class="container">
     <div class="page-header">
       <div>
-        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 2</div>
-        <h1 class="page-title">Priority Scheduling (Non-Preemptive with Arrival Times)</h1>
-        <p class="page-subtitle">Dispatches high-priority interview processes first, correctly factoring in arrival times and tie-breakers.</p>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Placement Engine • Candidate Prioritization</div>
+        <h1 class="page-title">Candidate Prioritization &amp; Verification Queue</h1>
+        <p class="page-subtitle">Prioritizes candidate verification based on placement priority such as company eligibility, CGPA, coding assessment score, and application submission time.</p>
       </div>
       <div>
         <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
       </div>
     </div>
 
-    <!-- Priority Convention Callout -->
+    <!-- Candidate Priority Rules -->
     <div class="card" style="background: #eef2ff; border-left: 4px solid var(--accent); padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
-      <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.35rem;">📌 Priority Number Convention Explanation:</h3>
+      <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.35rem;">📌 Candidate Priority Rules</h3>
       <p style="font-size: 0.9rem; color: #3730a3; margin: 0;">
-        <strong>Convention Adopted:</strong> <em>Smaller numeric values represent HIGHER priority</em> (e.g., Priority <code>1</code> is highest priority, Priority <code>2</code> is second highest, and Priority <code>5</code> is low priority).
-        This mirrors standard Unix process nice-value semantics and campus tier rankings (e.g., Tier 1 Dream > Tier 2 Core).
+        Candidates are prioritized based on company-defined eligibility criteria. Smaller priority values indicate higher verification priority. Example: Priority 1 = Dream Company Eligible, Priority 2 = Super Dream Eligible, Priority 3 = Core Company Eligible.
       </p>
     </div>
 
@@ -44,8 +44,8 @@
       <!-- Input Section -->
       <div class="card">
         <div class="card-title">
-          <span>Process Parameters & Priority</span>
-          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadPreset()">Load Preset</button>
+          <span>Candidate Verification Details</span>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadPreset()">Load Sample Candidates</button>
         </div>
 
         <form id="priority-form">
@@ -53,111 +53,114 @@
             <table class="table" id="priority-input-table">
               <thead>
                 <tr>
-                  <th>Process / Candidate</th>
-                  <th>Arrival (AT)</th>
-                  <th>Burst (BT)</th>
-                  <th>Priority</th>
+                  <th>Candidate ID</th>
+                  <th>Application Submission Time</th>
+                  <th>Verification Duration</th>
+                  <th>Candidate Priority Level</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody id="priority-tbody">
                 <tr>
-                  <td><input type="text" class="form-control" value="Candidate A" required></td>
+                  <td><input type="text" class="form-control" value="C101" required></td>
                   <td><input type="number" class="form-control" value="0" min="0" required></td>
                   <td><input type="number" class="form-control" value="4" min="1" required></td>
                   <td><input type="number" class="form-control" value="3" min="1" required></td>
-                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
                 </tr>
                 <tr>
-                  <td><input type="text" class="form-control" value="Candidate B (Top CGPA)" required></td>
+                  <td><input type="text" class="form-control" value="C102" required></td>
                   <td><input type="number" class="form-control" value="1" min="0" required></td>
                   <td><input type="number" class="form-control" value="3" min="1" required></td>
                   <td><input type="number" class="form-control" value="1" min="1" required></td>
-                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
                 </tr>
                 <tr>
-                  <td><input type="text" class="form-control" value="Candidate C" required></td>
+                  <td><input type="text" class="form-control" value="C103" required></td>
                   <td><input type="number" class="form-control" value="2" min="0" required></td>
                   <td><input type="number" class="form-control" value="2" min="1" required></td>
                   <td><input type="number" class="form-control" value="2" min="1" required></td>
-                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+                  <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <div style="margin: 1rem 0;">
-            <label class="form-label">Priority Order Convention:</label>
+            <label class="form-label">Candidate Verification Priority Rule:</label>
             <div style="display: flex; gap: 1.5rem; font-size: 0.85rem;">
-              <label style="cursor: pointer;"><input type="radio" name="convention" value="lower" checked> <strong>Smaller number = Higher Priority</strong> (1 > 2 > 3)</label>
-              <label style="cursor: pointer;"><input type="radio" name="convention" value="higher"> Larger number = Higher Priority (3 > 2 > 1)</label>
+              <label style="cursor: pointer;"><input type="radio" name="convention" value="lower" checked> <strong>Higher Placement Priority = Verified First</strong> (1 &gt; 2 &gt; 3)</label>
+              <label style="cursor: pointer;"><input type="radio" name="convention" value="higher"> Reverse priority order (3 &gt; 2 &gt; 1)</label>
             </div>
+            <p style="font-size: 0.85rem; margin: 0.5rem 0 0;">
+              Priority 1 → Dream Company Eligible; Priority 2 → Super Dream Company Eligible; Priority 3 → Core Company Eligible.
+            </p>
           </div>
 
           <div style="display: flex; gap: 0.75rem;">
-            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Process</button>
-            <button type="submit" class="btn btn-primary" id="btn-run-prio">▶ Run Priority Scheduling</button>
+            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Candidate</button>
+            <button type="submit" class="btn btn-primary" id="btn-run-prio">▶ Start Candidate Prioritization</button>
           </div>
         </form>
 
         <div class="info-callout" style="margin-top: 1.5rem;">
-          <strong>Real Project Integration:</strong>
-          In the placement system, interviewers prioritize candidates based on online test scores and CGPA percentiles. Candidates with Priority 1 are evaluated by premier company panels first.
+          <strong>Real-Time Placement Scenario:</strong>
+          During campus recruitment, candidates are verified according to company eligibility rules. Students with higher placement priority (Dream Company, higher CGPA, coding assessment score, and complete documents) are verified first, while maintaining fairness based on application submission time.
         </div>
       </div>
 
       <!-- Output Section -->
       <div class="card">
-        <div class="card-title">Priority Execution & Gantt Chart</div>
+        <div class="card-title">Candidate Verification Timeline</div>
         <div id="prio-placeholder" style="color: var(--text-muted); text-align: center; padding: 3rem 1rem;">
-          Click "Run Priority Scheduling" to visualize execution order and Gantt timeline.
+          Click "Start Candidate Prioritization" to view the candidate verification order and timeline.
         </div>
 
         <div id="prio-content" style="display: none;">
           <!-- Metrics Cards -->
           <div style="display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap;">
             <div style="flex: 1; background: #e0f2fe; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #0369a1; font-weight: 700; text-transform: uppercase;">Average Waiting Time</span>
+              <span style="font-size: 0.75rem; color: #0369a1; font-weight: 700; text-transform: uppercase;">Average Candidate Waiting Time</span>
               <div id="prio-avg-wt" style="font-size: 1.4rem; font-weight: 800; color: #0284c7;">--</div>
             </div>
             <div style="flex: 1; background: #fef3c7; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #92400e; font-weight: 700; text-transform: uppercase;">Average Turnaround Time</span>
+              <span style="font-size: 0.75rem; color: #92400e; font-weight: 700; text-transform: uppercase;">Average Verification Completion Time</span>
               <div id="prio-avg-tat" style="font-size: 1.4rem; font-weight: 800; color: #d97706;">--</div>
             </div>
             <div style="flex: 1; background: #d1fae5; padding: 0.75rem; border-radius: 6px;">
-              <span style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Execution Order</span>
+              <span style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Candidate Verification Order</span>
               <div id="prio-exec-order" style="font-size: 1.1rem; font-weight: 800; color: #059669;">--</div>
             </div>
           </div>
 
-          <!-- Gantt Chart -->
-          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Visual Gantt Chart</h4>
+          <!-- Candidate Verification Timeline -->
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Candidate Verification Timeline</h4>
           <div class="gantt-container">
             <div class="gantt-bar-wrap" id="prio-gantt-bar"></div>
             <div class="gantt-ticks" id="prio-gantt-ticks"></div>
           </div>
 
           <!-- Timings Table -->
-          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Process Timings Breakdown</h4>
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Candidate Verification Report</h4>
           <div class="table-responsive">
             <table class="table">
               <thead>
                 <tr>
-                  <th>Process</th>
-                  <th>Arrival (AT)</th>
-                  <th>Burst (BT)</th>
-                  <th>Priority</th>
-                  <th>Completion (CT)</th>
-                  <th>Turnaround (TAT)</th>
-                  <th>Waiting (WT)</th>
+                  <th>Candidate ID</th>
+                  <th>Application Submission Time</th>
+                  <th>Verification Duration</th>
+                  <th>Candidate Priority Level</th>
+                  <th>Verification Completion Time</th>
+                  <th>Total Verification Time</th>
+                  <th>Candidate Waiting Time</th>
                 </tr>
               </thead>
               <tbody id="prio-results-tbody"></tbody>
             </table>
           </div>
 
-          <!-- Step by Step Dispatch Log -->
-          <h4 style="font-size: 0.9rem; margin: 1rem 0 0.5rem 0; color: var(--primary);">Step-by-Step Priority Dispatch Log</h4>
+          <!-- Candidate Verification Activity Log -->
+          <h4 style="font-size: 0.9rem; margin: 1rem 0 0.5rem 0; color: var(--primary);">Candidate Verification Activity Log</h4>
           <div id="prio-step-log" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.75rem; border-radius: 6px; font-family: monospace; font-size: 0.8rem; max-height: 140px; overflow-y: auto;"></div>
         </div>
       </div>
@@ -174,11 +177,11 @@
       const count = tbody.querySelectorAll('tr').length + 1;
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><input type="text" class="form-control" value="Candidate ${count}" required></td>
+        <td><input type="text" class="form-control" value="C${100 + count}" required></td>
         <td><input type="number" class="form-control" value="${count}" min="0" required></td>
         <td><input type="number" class="form-control" value="3" min="1" required></td>
         <td><input type="number" class="form-control" value="${count}" min="1" required></td>
-        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td>
       `;
       tbody.appendChild(tr);
     }
@@ -188,16 +191,16 @@
       if (tbody.querySelectorAll('tr').length > 1) {
         btn.closest('tr').remove();
       } else {
-        alert('At least one process is required.');
+        alert('At least one candidate is required.');
       }
     }
 
     function loadPreset() {
       const tbody = document.getElementById('priority-tbody');
       tbody.innerHTML = `
-        <tr><td><input type="text" class="form-control" value="Super-Dream Interview" required></td><td><input type="number" class="form-control" value="0" min="0" required></td><td><input type="number" class="form-control" value="4" min="1" required></td><td><input type="number" class="form-control" value="1" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
-        <tr><td><input type="text" class="form-control" value="Dream Core Interview" required></td><td><input type="number" class="form-control" value="1" min="0" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><input type="number" class="form-control" value="2" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
-        <tr><td><input type="text" class="form-control" value="Regular Tier Assessment" required></td><td><input type="number" class="form-control" value="2" min="0" required></td><td><input type="number" class="form-control" value="2" min="1" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="C101" required></td><td><input type="number" class="form-control" value="0" min="0" required></td><td><input type="number" class="form-control" value="4" min="1" required></td><td><input type="number" class="form-control" value="1" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="C102" required></td><td><input type="number" class="form-control" value="1" min="0" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><input type="number" class="form-control" value="2" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
+        <tr><td><input type="text" class="form-control" value="C103" required></td><td><input type="number" class="form-control" value="2" min="0" required></td><td><input type="number" class="form-control" value="2" min="1" required></td><td><input type="number" class="form-control" value="3" min="1" required></td><td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" aria-label="Remove candidate" title="Remove candidate" onclick="removeRow(this)">✕</button></td></tr>
       `;
       document.getElementById('priority-form').dispatchEvent(new Event('submit'));
     }
@@ -225,7 +228,21 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ processes, lowerNumberHigherPriority })
         });
-        const json = await res.json();
+        const responseText = await res.text();
+        let json;
+        try {
+          json = responseText ? JSON.parse(responseText) : null;
+        } catch {
+          throw new Error(`Priority scheduling API returned invalid JSON (HTTP ${res.status}).`);
+        }
+        if (!res.ok) {
+          const message = json?.message || `Priority scheduling request failed: HTTP ${res.status} ${res.statusText}.`;
+          const serverHint = res.status === 405
+            ? ' Open the app through its Node.js backend (http://localhost:5000), not a static preview server.'
+            : '';
+          throw new Error(message + serverHint);
+        }
+        if (!json) throw new Error(`Priority scheduling API returned an empty response (HTTP ${res.status}).`);
         if (!json.success) throw new Error(json.message);
 
         const data = json.data;
@@ -245,7 +262,7 @@
               <td><strong>${r.id}</strong></td>
               <td>${r.arrivalTime}</td>
               <td>${r.burstTime}</td>
-              <td><span class="badge badge-accent">P: ${r.priority}</span></td>
+              <td><span class="badge badge-accent">Priority Level: ${r.priority}</span></td>
               <td>${r.completionTime}</td>
               <td><strong>${r.turnaroundTime}</strong></td>
               <td><strong>${r.waitingTime}</strong></td>
@@ -268,7 +285,7 @@
           div.className = `gantt-block ${block.isIdle ? 'gantt-idle' : ''}`;
           div.style.width = `${widthPercent}%`;
           div.style.backgroundColor = block.isIdle ? '#94a3b8' : colors[colorIdx++ % colors.length];
-          div.innerText = block.isIdle ? 'IDLE' : `${block.id} (P:${block.priority})`;
+          div.innerText = block.isIdle ? 'Waiting for candidate' : `${block.id} (Priority ${block.priority})`;
           barWrap.appendChild(div);
         });
 
@@ -278,7 +295,12 @@
         });
 
         const logBox = document.getElementById('prio-step-log');
-        logBox.innerHTML = data.stepByStepLog.map(l => `<div>${l}</div>`).join('');
+        logBox.innerHTML = '';
+        data.processResults.forEach((r, i) => {
+          const entry = document.createElement('div');
+          entry.textContent = `Step ${i + 1}: Candidate ${r.id} (Priority Level ${r.priority}) verified from t=${r.startTime} to t=${r.completionTime}. Application submission time: t=${r.arrivalTime}; candidate waiting time: ${r.waitingTime}; total verification time: ${r.turnaroundTime}.`;
+          logBox.appendChild(entry);
+        });
 
       } catch (err) {
         alert('Error: ' + err.message);

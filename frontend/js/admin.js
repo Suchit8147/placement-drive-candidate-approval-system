@@ -116,50 +116,141 @@ async function reconnectDB() {
 // ==========================================
 // 1. Student Management
 // ==========================================
+function renderStudentsTable(students) {
+  const tbody = document.getElementById('students-tbody');
+  tbody.innerHTML = '';
+  if (!students || students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">No student records found.</td></tr>';
+    return;
+  }
+
+  students.forEach(s => {
+    const isEligible = s.is_eligible !== undefined ? Boolean(s.is_eligible) : true;
+    const statusBadge = isEligible
+      ? '<span class="badge badge-success">Eligible</span>'
+      : '<span class="badge badge-danger">Not Eligible</span>';
+
+    const resumeLink = s.resume_url
+      ? `<a href="${s.resume_url}" target="_blank" style="color: var(--accent); font-weight: 600;">View PDF</a>`
+      : '<span style="color: var(--text-muted);">-</span>';
+
+    tbody.innerHTML += `
+      <tr>
+        <td><strong>#${s.id}</strong></td>
+        <td><strong>${s.name}</strong></td>
+        <td><code>${s.usn}</code></td>
+        <td>${s.email}</td>
+        <td>${s.department}</td>
+        <td><strong>${s.cgpa}</strong></td>
+        <td>${s.graduation_year}</td>
+        <td>${resumeLink}</td>
+        <td>${statusBadge}</td>
+        <td>
+          <div style="display: flex; gap: 0.35rem;">
+            <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick='openEditStudentModal(${JSON.stringify(s)})'>Edit</button>
+            <button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="deleteStudent(${s.id})">Delete</button>
+          </div>
+        </td>
+      </tr>
+    `;
+  });
+}
+
 async function loadStudents() {
   const tbody = document.getElementById('students-tbody');
+  const statusEl = document.getElementById('students-sort-status');
+  if (statusEl) statusEl.textContent = '';
   tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">Loading students...</td></tr>';
   try {
     const res = await fetch('/api/placement/students');
     const json = await res.json();
-    tbody.innerHTML = '';
-    if (!json.students || json.students.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">No student records found.</td></tr>';
+    renderStudentsTable(json.students);
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" style="color: var(--danger); text-align: center;">Failed to load: ${err.message}</td></tr>`;
+  }
+}
+
+async function sortStudentsByCgpaMergeSort() {
+  const tbody = document.getElementById('students-tbody');
+  const statusEl = document.getElementById('students-sort-status');
+  tbody.innerHTML = '<tr><td colspan="10" style="text-align: center;">Sorting candidates with Merge Sort...</td></tr>';
+  try {
+    const res = await fetch('/api/algorithms/sort-candidates');
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.message || 'Failed to sort candidates');
+    }
+    if (statusEl) {
+      statusEl.textContent = `• Sorted via ${json.algorithm} (CGPA ↓, Name ↑) [${json.timeComplexity}]`;
+    }
+    renderStudentsTable(json.candidates);
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" style="color: var(--danger); text-align: center;">Merge Sort failed: ${err.message}</td></tr>`;
+  }
+}
+
+function clearUsnSearchResult() {
+  const input = document.getElementById('admin-usn-search');
+  const box = document.getElementById('admin-usn-search-result');
+  if (input) input.value = '';
+  if (box) {
+    box.style.display = 'none';
+    box.innerHTML = '';
+  }
+}
+
+async function searchStudentByUsnBinary() {
+  const input = document.getElementById('admin-usn-search');
+  const box = document.getElementById('admin-usn-search-result');
+  if (!input || !box) return;
+
+  const usn = input.value.trim();
+  if (!usn) {
+    box.style.display = 'block';
+    box.innerHTML = '<div style="background: #fef3c7; color: #92400e; padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.85rem;">Please enter a USN to search.</div>';
+    return;
+  }
+
+  box.style.display = 'block';
+  box.innerHTML = '<div style="padding: 0.75rem; font-size: 0.85rem; color: var(--text-muted);">Searching with Binary Search...</div>';
+
+  try {
+    const res = await fetch(`/api/algorithms/search-student?usn=${encodeURIComponent(usn)}`);
+    const json = await res.json();
+
+    if (!res.ok || !json.found) {
+      box.innerHTML = `
+        <div style="background: #fee2e2; border-left: 4px solid var(--danger); padding: 0.85rem 1rem; border-radius: 6px; font-size: 0.85rem; color: #7f1d1d;">
+          <strong>Student Not Found</strong> — No record matched USN <code>${usn}</code> (checked ${json.comparisons || 0} Binary Search comparison(s)).
+        </div>
+      `;
       return;
     }
 
-    json.students.forEach(s => {
-      const isEligible = s.is_eligible !== undefined ? Boolean(s.is_eligible) : true;
-      const statusBadge = isEligible
-        ? '<span class="badge badge-success">Eligible</span>'
-        : '<span class="badge badge-danger">Not Eligible</span>';
+    const s = json.student;
+    const appsHtml = (s.appliedCompanies && s.appliedCompanies.length > 0)
+      ? s.appliedCompanies.map(a => `<li><strong>${a.companyName}</strong> (${a.jobRole}) — Stage: ${a.approvalStage} • Status: <span class="badge badge-info">${a.status}</span></li>`).join('')
+      : '<li>No applications submitted</li>';
 
-      const resumeLink = s.resume_url
-        ? `<a href="${s.resume_url}" target="_blank" style="color: var(--accent); font-weight: 600;">View PDF</a>`
-        : '<span style="color: var(--text-muted);">-</span>';
-
-      tbody.innerHTML += `
-        <tr>
-          <td><strong>#${s.id}</strong></td>
-          <td><strong>${s.name}</strong></td>
-          <td><code>${s.usn}</code></td>
-          <td>${s.email}</td>
-          <td>${s.department}</td>
-          <td><strong>${s.cgpa}</strong></td>
-          <td>${s.graduation_year}</td>
-          <td>${resumeLink}</td>
-          <td>${statusBadge}</td>
-          <td>
-            <div style="display: flex; gap: 0.35rem;">
-              <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick='openEditStudentModal(${JSON.stringify(s)})'>Edit</button>
-              <button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;" onclick="deleteStudent(${s.id})">Delete</button>
-            </div>
-          </td>
-        </tr>
-      `;
-    });
+    box.innerHTML = `
+      <div style="background: #f0fdf4; border-left: 4px solid var(--success); padding: 1rem; border-radius: 6px; font-size: 0.85rem;">
+        <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+          <strong style="color: #166534;">Binary Search Match (${json.comparisons} comparison(s), ${json.timeComplexity})</strong>
+          <code>${s.usn}</code>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.5rem; margin-bottom: 0.5rem;">
+          <div><strong>Name:</strong> ${s.name}</div>
+          <div><strong>Branch:</strong> ${s.branch}</div>
+          <div><strong>CGPA:</strong> ${s.cgpa}</div>
+          <div><strong>Skills:</strong> ${s.skills}</div>
+        </div>
+        <div><strong>Applied Companies &amp; Status:</strong>
+          <ul style="margin: 0.35rem 0 0 1.25rem;">${appsHtml}</ul>
+        </div>
+      </div>
+    `;
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="10" style="color: var(--danger); text-align: center;">Failed to load: ${err.message}</td></tr>`;
+    box.innerHTML = `<div style="background: #fee2e2; color: #7f1d1d; padding: 0.75rem 1rem; border-radius: 6px; font-size: 0.85rem;">Search failed: ${err.message}</div>`;
   }
 }
 
@@ -490,9 +581,17 @@ async function saveDrive(e) {
     });
     const json = await res.json();
     if (!json.success) throw new Error(json.message);
-    alert(json.message);
+    if (json.bfsBroadcast && Array.isArray(json.bfsBroadcast.notificationOrder)) {
+      const orderText = json.bfsBroadcast.notificationOrder.length > 0
+        ? json.bfsBroadcast.notificationOrder.map(s => `${s.order}. ${s.name} (${s.usn} - ${s.department})`).join('\n')
+        : 'No eligible students matched the drive criteria.';
+      alert(`${json.message}\n\nBFS Notification Order (${json.bfsBroadcast.notificationsSent} sent):\n${orderText}`);
+    } else {
+      alert(json.message);
+    }
     closeModal('drive-modal');
     loadDrives();
+    loadNotifications();
     loadOverview();
   } catch (err) {
     alert('Error: ' + err.message);
@@ -1291,9 +1390,73 @@ async function deleteNotification(id) {
 }
 
 // ==========================================
+// OSPP Multithreading Controls
+// ==========================================
+function renderDashboardMultithreading(data) {
+  const activeEl = document.getElementById('dash-mt-active');
+  if (!activeEl || !data) return;
+
+  activeEl.textContent = data.totalActiveThreads;
+  document.getElementById('dash-mt-apps').textContent = data.metrics.applicationsProcessed;
+  document.getElementById('dash-mt-approvals').textContent = data.metrics.approvalsProcessed;
+  document.getElementById('dash-mt-notifs').textContent = data.metrics.notificationsGenerated;
+  document.getElementById('dash-mt-report').textContent = data.metrics.reportStatus;
+  document.getElementById('dash-mt-time').textContent = `${data.metrics.executionTimeMs} ms`;
+
+  const tbody = document.getElementById('dash-mt-threads-tbody');
+  if (tbody) {
+    tbody.innerHTML = (data.threads || []).map(t => `
+      <tr>
+        <td><strong>${t.name}</strong></td>
+        <td><code>${t.threadId !== null ? '#' + t.threadId : '-'}</code></td>
+        <td><span class="badge ${t.status === 'Completed' ? 'badge-success' : t.status === 'Running' ? 'badge-info' : t.status === 'Error' ? 'badge-danger' : 'badge-warning'}">${t.status}</span></td>
+        <td>${t.itemsProcessed}</td>
+      </tr>
+    `).join('');
+  }
+}
+
+async function refreshOsppMultithreading() {
+  try {
+    const res = await fetch('/api/ospp/multithreading/status');
+    const json = await res.json();
+    if (json.success) renderDashboardMultithreading(json.data);
+  } catch (err) {
+    console.warn('Multithreading status refresh failed:', err.message);
+  }
+}
+
+async function startOsppMultithreading() {
+  try {
+    const res = await fetch('/api/ospp/multithreading/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ waitForCompletion: false })
+    });
+    const json = await res.json();
+    if (json.data) renderDashboardMultithreading(json.data);
+    setTimeout(refreshOsppMultithreading, 200);
+    setTimeout(refreshOsppMultithreading, 600);
+  } catch (err) {
+    alert('Failed to start workers: ' + err.message);
+  }
+}
+
+async function stopOsppMultithreading() {
+  try {
+    const res = await fetch('/api/ospp/multithreading/stop', { method: 'POST' });
+    const json = await res.json();
+    if (json.data) renderDashboardMultithreading(json.data);
+  } catch (err) {
+    alert('Failed to stop workers: ' + err.message);
+  }
+}
+
+// ==========================================
 // Initial Boot
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   loadOverview();
   loadStudents();
+  refreshOsppMultithreading();
 });

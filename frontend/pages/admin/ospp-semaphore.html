@@ -3,235 +3,587 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>OSPP Impl 3: Semaphore Mutex | Placement MS</title>
+  <title>Candidate Approval Synchronization | Placement MS</title>
   <link rel="stylesheet" href="../../css/style.css">
+  <style>
+    .status-badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .status-ready { background: #f1f5f9; color: #475569; }
+    .status-running { background: #dbeafe; color: #1e40af; border: 1px solid #bfdbfe; }
+    .status-waiting { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+    .status-completed { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status-lock-acquired { background: #fee2e2; color: #991b1b; font-weight: 800; }
+    .status-lock-released { background: #e0e7ff; color: #3730a3; }
+    .timeline-table th { background: #f8fafc; font-size: 0.8rem; text-transform: uppercase; }
+    .timeline-table td { font-size: 0.85rem; vertical-align: middle; }
+    .sem-indicator {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      transition: all 0.3s ease;
+    }
+    .sem-val-1 {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+    }
+    .sem-val-0 {
+      background: linear-gradient(135deg, #e11d48, #f43f5e);
+      box-shadow: 0 0 15px rgba(225, 29, 72, 0.4);
+    }
+    .queue-chip {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+  </style>
 </head>
 <body>
   <nav class="navbar">
-    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">Candidate Approval Sync</span></a>
     <div class="nav-links">
       <a href="../../index.html">Home</a>
       <a href="dashboard.html">Admin Dashboard</a>
       <a href="ospp-fcfs.html">FCFS</a>
       <a href="ospp-priority.html">Priority</a>
-      <a href="ospp-semaphore.html" class="active">Semaphore</a>
-      <a href="ospp-bankers.html">Banker's</a>
+      <a href="ospp-semaphore.html" class="active">Candidate Approval Sync</a>
+      <a href="interval-detection.html">DSA Interval</a>
+      <a href="greedy-allocation.html">DSA Greedy</a>
     </div>
   </nav>
 
   <main class="container">
     <div class="page-header">
       <div>
-        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 3</div>
-        <h1 class="page-title">Candidate Approval Synchronization (Semaphore Mutex)</h1>
-        <p class="page-subtitle">Binary Semaphore (P/V) mutual exclusion preventing race conditions during concurrent candidate approvals.</p>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Placement Management • Synchronization</div>
+        <h1 class="page-title">Candidate Approval Synchronization</h1>
+        <p class="page-subtitle">Demonstrates how Semaphore/Mutex prevents multiple placement coordinators from simultaneously updating the same candidate approval record, ensuring data consistency and preventing conflicts.</p>
       </div>
       <div>
         <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
       </div>
     </div>
 
-    <div class="grid-2">
-      <!-- Input Section -->
-      <div class="card">
-        <div class="card-title">
-          <span>Concurrent Approvers Configuration</span>
-          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadPreset()">Load Preset</button>
-        </div>
+    <!-- Educational Callout & Scenario Context -->
+    <div class="grid-2" style="margin-bottom: 1.5rem;">
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--primary);">
+        <h3 style="font-size: 1.05rem; color: var(--primary); margin-bottom: 0.4rem;">🏢 Candidate Approval Scenario</h3>
+        <p style="font-size: 0.85rem; color: var(--text-main); margin-bottom: 0.4rem;">
+          During a campus placement drive, multiple placement coordinators, HR members, and department coordinators may attempt to verify, approve, reject, or update the same candidate application simultaneously. Semaphore (Mutex) ensures that only one authorized user can modify a candidate's approval record at a time, while all other requests wait in a queue.
+        </p>
+      </div>
 
-        <form id="semaphore-form">
-          <div class="form-group">
-            <label for="candidate-id">Target Candidate / Application ID</label>
-            <input type="text" id="candidate-id" class="form-control" value="APP-101" required>
-          </div>
+      <div class="card" style="margin-bottom: 0; border-left: 4px solid var(--accent); background: #faf5ff;">
+        <h3 style="font-size: 1.05rem; color: var(--accent); margin-bottom: 0.4rem;">📐 Candidate Approval Synchronization Rules</h3>
+        <ul style="font-size: 0.82rem; color: #4338ca; padding-left: 1.25rem; margin-bottom: 0.4rem; line-height: 1.5;">
+          <li><code>wait()</code>: Lock the selected candidate approval record before making changes.</li>
+          <li>If another coordinator is already updating the record, place the request into the pending approval queue.</li>
+          <li><code>signal()</code>: Release the lock after approval is completed.</li>
+          <li>The next waiting coordinator automatically receives access.</li>
+          <li>Prevent simultaneous modification of the same candidate approval record.</li>
+        </ul>
+      </div>
+    </div>
 
-          <table class="table">
-            <thead>
-              <tr>
-                <th>Actor ID</th>
-                <th>Role</th>
-                <th>Target Status</th>
-                <th>Order</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="approver-tbody">
-              <tr>
-                <td><input type="text" class="form-control" value="HR_Google" required></td>
-                <td>
-                  <select class="form-control">
-                    <option value="hr" selected>hr</option>
-                    <option value="admin">admin</option>
-                    <option value="interviewer">interviewer</option>
-                  </select>
-                </td>
-                <td>
-                  <select class="form-control">
-                    <option value="shortlisted" selected>shortlisted</option>
-                    <option value="selected">selected</option>
-                    <option value="rejected">rejected</option>
-                  </select>
-                </td>
-                <td><input type="number" class="form-control" value="1" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
-              </tr>
-              <tr>
-                <td><input type="text" class="form-control" value="Admin_Cell" required></td>
-                <td>
-                  <select class="form-control">
-                    <option value="hr">hr</option>
-                    <option value="admin" selected>admin</option>
-                    <option value="interviewer">interviewer</option>
-                  </select>
-                </td>
-                <td>
-                  <select class="form-control">
-                    <option value="shortlisted">shortlisted</option>
-                    <option value="selected" selected>selected</option>
-                    <option value="rejected">rejected</option>
-                  </select>
-                </td>
-                <td><input type="number" class="form-control" value="2" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
-              </tr>
-              <tr>
-                <td><input type="text" class="form-control" value="Panel_Lead" required></td>
-                <td>
-                  <select class="form-control">
-                    <option value="hr">hr</option>
-                    <option value="admin">admin</option>
-                    <option value="interviewer" selected>interviewer</option>
-                  </select>
-                </td>
-                <td>
-                  <select class="form-control">
-                    <option value="shortlisted">shortlisted</option>
-                    <option value="selected">selected</option>
-                    <option value="rejected" selected>rejected</option>
-                  </select>
-                </td>
-                <td><input type="number" class="form-control" value="3" min="1" required></td>
-                <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
-              </tr>
-            </tbody>
-          </table>
+    <!-- Candidate Approval Integration Note -->
+    <div class="card" style="background: #eff6ff; border-left: 4px solid var(--info); padding: 0.85rem 1.25rem; margin-bottom: 1.5rem;">
+      <h4 style="font-size: 0.92rem; color: #1e40af; margin-bottom: 0.25rem;">🔒 Real Project Integration Note:</h4>
+      <p style="font-size: 0.82rem; color: #1e3a8a; margin: 0;">
+        In a real placement management system, multiple coordinators may review the same candidate application simultaneously. Semaphore synchronization prevents duplicate approvals, conflicting status updates, and inconsistent database records by allowing only one coordinator to modify a candidate record at a time.
+      </p>
+    </div>
 
-          <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
-            <button type="button" class="btn btn-outline" onclick="addRow()">+ Add Actor</button>
-            <button type="submit" class="btn btn-primary">▶ Simulate Mutex Sync</button>
-          </div>
-        </form>
-
-        <div class="info-callout" style="margin-top: 1.5rem;">
-          <strong>Real Project Integration:</strong>
-          Prevents lost-update and double-approval race conditions when HR, Admin, and Interviewers concurrently update the same candidate's application status.
+    <!-- User Input Section -->
+    <div class="card">
+      <div class="card-title">
+        <span>Candidate Approval Request Configuration</span>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;" onclick="loadSamplePreset()">⚡ Load Sample Requests</button>
+          <button type="button" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.8rem;" onclick="resetForm()">🔄 Reset Configuration</button>
         </div>
       </div>
 
-      <!-- Output Section -->
-      <div class="card">
-        <div class="card-title">Semaphore State & Critical Section Trace</div>
-        <div id="output-placeholder" style="text-align: center; padding: 2rem; color: var(--text-muted);">
-          Configure concurrent approvers and click <strong>Simulate Mutex Sync</strong> to inspect wait(S)/signal(S) transitions.
-        </div>
-
-        <div id="output-section" style="display: none;">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
-            <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border); text-align: center;">
-              <div style="font-size: 0.75rem; color: var(--text-muted);">Resource Key</div>
-              <div id="res-key" style="font-weight: 700; font-size: 0.9rem;">-</div>
-            </div>
-            <div style="background: #f0fdf4; padding: 0.75rem; border-radius: 6px; border: 1px solid #bbf7d0; text-align: center;">
-              <div style="font-size: 0.75rem; color: var(--text-muted);">Committed By</div>
-              <div id="res-owner" style="font-weight: 700; color: var(--success);">-</div>
-            </div>
-            <div style="background: #eff6ff; padding: 0.75rem; border-radius: 6px; border: 1px solid #bfdbfe; text-align: center;">
-              <div style="font-size: 0.75rem; color: var(--text-muted);">Final Status (S=1)</div>
-              <div id="res-status" style="font-weight: 700; color: var(--primary);">-</div>
-            </div>
+      <form id="semaphore-form" onsubmit="event.preventDefault(); runSimulation();">
+        <div class="grid-3" style="margin-bottom: 1.25rem;">
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 0.35rem;">
+              1. Candidate Approval Record:
+            </label>
+            <input type="text" id="resource-name" class="form-control" value="Candidate C101 Approval Record" required>
           </div>
 
-          <h4 style="margin-bottom: 0.5rem;">Synchronization Timeline (P / V Operations)</h4>
-          <table class="table">
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 0.35rem;">
+              2. Approval Lock Value:
+            </label>
+            <input type="number" id="initial-semaphore" class="form-control" value="1" min="1" max="10" required>
+          </div>
+
+          <div>
+            <label style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); display: block; margin-bottom: 0.35rem;">
+              3. Coordinator Processing Order:
+            </label>
+            <select id="execution-order-type" class="form-control">
+              <option value="arrival" selected>Request-Time Order</option>
+              <option value="custom">Manual / Table Sequence Order</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+          <strong style="font-size: 0.9rem; color: var(--primary);">4. Candidate Approval Requests:</strong>
+          <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="addProcessRow()">+ Add Request</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="table" id="process-table" style="font-size: 0.85rem;">
             <thead>
               <tr>
-                <th>Step</th>
-                <th>Actor</th>
-                <th>Operation</th>
-                <th>S</th>
-                <th>Detail</th>
+                <th style="width: 15%;">Request ID</th>
+                <th style="width: 25%;">Coordinator Name</th>
+                <th style="width: 15%;">Request Time</th>
+                <th style="width: 25%;">Approval Action</th>
+                <th style="width: 15%;">Processing Time</th>
+                <th style="width: 5%;">Action</th>
               </tr>
             </thead>
-            <tbody id="timeline-tbody"></tbody>
+            <tbody id="process-tbody">
+              <!-- Dynamically populated rows -->
+            </tbody>
+          </table>
+        </div>
+
+        <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem;">
+          <button type="submit" class="btn btn-primary" id="btn-run-sim">
+            ▶ Process Candidate Approval Queue
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Output Section (Hidden initially until executed) -->
+    <div id="output-section" style="display: none;">
+      <!-- Status Dashboard Cards -->
+      <div class="grid-3" style="margin-bottom: 1.5rem;">
+        <!-- Candidate Approval Record Status Card -->
+        <div class="card" style="margin-bottom: 0;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Candidate Approval Record</div>
+          <h3 id="res-display-name" style="font-size: 1.15rem; color: var(--primary); margin: 0.25rem 0;">Candidate C101 Approval Record</h3>
+          <div style="margin-top: 0.5rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span style="font-size: 0.85rem; font-weight: 600;">Record Status:</span>
+            <span id="res-final-status" class="status-badge status-completed">AVAILABLE</span>
+          </div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.25rem;">
+            Current Coordinator: <strong id="res-final-owner" style="color: var(--text-main);">None</strong>
+          </div>
+        </div>
+
+        <!-- Semaphore Value Card -->
+        <div class="card" style="margin-bottom: 0; display: flex; align-items: center; gap: 1rem;">
+          <div id="sem-circle-indicator" class="sem-indicator sem-val-1">1</div>
+          <div>
+            <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Final Approval Lock Value</div>
+            <div id="sem-val-text" style="font-size: 1.1rem; font-weight: 700; color: #059669;">Approval lock = 1 (Available)</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);">Initial approval lock value = <span id="init-sem-disp">1</span></div>
+          </div>
+        </div>
+
+        <!-- Pending Approval Queue Card -->
+        <div class="card" style="margin-bottom: 0;">
+          <div style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700;">Final Pending Approval Queue</div>
+          <div id="final-queue-display" style="margin-top: 0.4rem; display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <span style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">Queue empty (All approval requests processed)</span>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+            Average Candidate Waiting Time: <strong id="metric-avg-wait" style="color: var(--primary);">0.0</strong> | Average Approval Processing Time: <strong id="metric-avg-ta" style="color: var(--primary);">0.0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Candidate Approval Timeline Table -->
+      <div class="card">
+        <div class="card-title">
+          <span>Candidate Approval Timeline</span>
+          <span class="badge badge-success" style="font-size: 0.75rem;">FIFO Request Processing</span>
+        </div>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          Chronological view of approval lock updates, coordinator handovers, pending requests, and candidate approval activity:
+        </p>
+
+        <div class="table-responsive">
+          <table class="table timeline-table">
+            <thead>
+              <tr>
+                <th style="width: 80px;">Time</th>
+                <th style="width: 140px;">Approval Request</th>
+                <th style="width: 160px;">Approval Action</th>
+                <th style="width: 120px;">Approval Lock Value</th>
+                <th style="width: 160px;">Current Coordinator</th>
+                <th style="width: 160px;">Status</th>
+                <th>Approval Activity Details</th>
+              </tr>
+            </thead>
+            <tbody id="timeline-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Approval Request Metrics & Status Table -->
+      <div class="card">
+        <div class="card-title">Approval Request Completion & Processing Metrics</div>
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>Request ID</th>
+                <th>Coordinator Name</th>
+                <th>Approval Action</th>
+                <th>Request Time</th>
+                <th>Processing Time</th>
+                <th>Processing Start Time</th>
+                <th>Approval Completion Time</th>
+                <th>Pending Approval Time</th>
+                <th>Total Approval Processing Time</th>
+                <th>Final Status</th>
+              </tr>
+            </thead>
+            <tbody id="process-summary-tbody">
+              <!-- Dynamically populated -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Detailed Candidate Approval Audit Log -->
+      <div class="card">
+        <div class="card-title">Candidate Approval Audit Log</div>
+        <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--border); border-radius: 6px;">
+          <table class="table" style="font-size: 0.8rem; margin-bottom: 0;">
+            <thead>
+              <tr style="background: #f8fafc;">
+                <th>Step</th>
+                <th>Time</th>
+                <th>Approval Event</th>
+                <th>Approval Request</th>
+                <th>Approval Lock Before → After</th>
+                <th>Current Coordinator</th>
+                <th>Pending Approval Queue</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="audit-log-tbody"></tbody>
           </table>
         </div>
       </div>
     </div>
   </main>
 
+  <footer style="text-align: center; padding: 2rem; color: var(--text-muted); font-size: 0.85rem; border-top: 1px solid var(--border); margin-top: 2rem;">
+    Placement Drive and Candidate Approval Management System • Candidate Approval Synchronization
+  </footer>
+
   <script>
-    function addRow() {
-      const tbody = document.getElementById('approver-tbody');
-      const count = tbody.rows.length + 1;
+    const SAMPLE_PROCESSES = [
+      { id: 'R1', name: 'Placement Coordinator', arrivalTime: 0, action: 'Verify Documents', executionTime: 4 },
+      { id: 'R2', name: 'HR Coordinator', arrivalTime: 1, action: 'Approve Candidate', executionTime: 3 },
+      { id: 'R3', name: 'Department Coordinator', arrivalTime: 2, action: 'Schedule HR Interview', executionTime: 2 }
+    ];
+
+    const APPROVAL_ACTIONS = [
+      'Verify Documents',
+      'Approve Candidate',
+      'Reject Candidate',
+      'Update Candidate Status',
+      'Assign Interview Panel',
+      'Schedule HR Interview',
+      'Generate Offer Letter'
+    ];
+
+    function formatApprovalText(text) {
+      return String(text)
+        .replace(/\bprocesses\b/gi, 'approval requests')
+        .replace(/\bprocess\b/gi, 'approval request')
+        .replace(/\bcritical section\b/gi, 'candidate approval record')
+        .replace(/\bwaiting queue\b/gi, 'pending approval queue')
+        .replace(/\bshared resource\b/gi, 'candidate approval record')
+        .replace(/\bresource\b/gi, 'candidate approval record')
+        .replace(/\blocked\b/gi, 'being updated')
+        .replace(/\block\b/gi, 'candidate record lock')
+        .replace(/\bmutex\b/gi, 'candidate record lock')
+        .replace(/\bsemaphore\b/gi, 'approval lock');
+    }
+
+    function formatApprovalStatus(status) {
+      const labels = {
+        READY: 'QUEUED',
+        RUNNING: 'UPDATING CANDIDATE RECORD',
+        WAITING: 'WAITING IN PENDING APPROVAL QUEUE',
+        'LOCK ACQUIRED': 'CANDIDATE RECORD LOCK ACQUIRED',
+        'LOCK RELEASED': 'CANDIDATE RECORD LOCK RELEASED',
+        COMPLETED: 'APPROVAL COMPLETED'
+      };
+      return labels[status] || status;
+    }
+
+    function formatApprovalEvent(action) {
+      const labels = {
+        INITIALIZATION: 'REQUEST QUEUE INITIALIZED',
+        WAIT_ACQUIRE: 'REQUEST RECEIVED & RECORD LOCKED',
+        WAIT_BLOCKED: 'REQUEST ADDED TO PENDING QUEUE',
+        'SIGNAL & HANDOVER': 'APPROVAL COMPLETED & ACCESS HANDED OVER',
+        SIGNAL_RELEASE: 'APPROVAL COMPLETED & RECORD LOCK RELEASED'
+      };
+      return labels[action] || formatApprovalText(action);
+    }
+
+    function formatApprovalAction(action) {
+      return String(action)
+        .toLowerCase()
+        .replace(/\b\w/g, character => character.toUpperCase());
+    }
+
+    function renderProcessRows(processes) {
+      const tbody = document.getElementById('process-tbody');
+      tbody.innerHTML = '';
+
+      processes.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><input type="text" class="form-control proc-id" value="${p.id}" required></td>
+          <td><input type="text" class="form-control proc-name" value="${p.name}" required></td>
+          <td><input type="number" class="form-control proc-arrival" value="${p.arrivalTime}" min="0" required></td>
+          <td>
+            <select class="form-control proc-action">
+              ${APPROVAL_ACTIONS.map(action => `<option value="${action}" ${p.action.toLowerCase() === action.toLowerCase() ? 'selected' : ''}>${action}</option>`).join('')}
+            </select>
+          </td>
+          <td><input type="number" class="form-control proc-burst" value="${p.executionTime}" min="1" required></td>
+          <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeProcessRow(this)">✕</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function addProcessRow() {
+      const tbody = document.getElementById('process-tbody');
+      const count = tbody.querySelectorAll('tr').length + 1;
       const tr = document.createElement('tr');
       tr.innerHTML = `
-        <td><input type="text" class="form-control" value="Actor_${count}" required></td>
-        <td><select class="form-control"><option value="hr">hr</option><option value="admin">admin</option><option value="interviewer">interviewer</option></select></td>
-        <td><select class="form-control"><option value="shortlisted">shortlisted</option><option value="selected">selected</option><option value="rejected">rejected</option></select></td>
-        <td><input type="number" class="form-control" value="${count}" min="1" required></td>
-        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+        <td><input type="text" class="form-control proc-id" value="R${count}" required></td>
+        <td><input type="text" class="form-control proc-name" value="Placement Coordinator ${count}" required></td>
+        <td><input type="number" class="form-control proc-arrival" value="${count - 1}" min="0" required></td>
+        <td>
+          <select class="form-control proc-action">
+            ${APPROVAL_ACTIONS.map((action, index) => `<option value="${action}" ${index === 0 ? 'selected' : ''}>${action}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="number" class="form-control proc-burst" value="3" min="1" required></td>
+        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeProcessRow(this)">✕</button></td>
       `;
       tbody.appendChild(tr);
     }
 
-    function removeRow(btn) {
-      const tbody = document.getElementById('approver-tbody');
-      if (tbody.rows.length > 1) btn.closest('tr').remove();
-    }
-
-    function loadPreset() {
-      document.getElementById('candidate-id').value = 'APP-2026-01';
-    }
-
-    document.getElementById('semaphore-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const candidateId = document.getElementById('candidate-id').value.trim();
-      const rows = document.querySelectorAll('#approver-tbody tr');
-      const approvers = Array.from(rows).map(r => ({
-        id: r.cells[0].querySelector('input').value.trim(),
-        role: r.cells[1].querySelector('select').value,
-        targetStatus: r.cells[2].querySelector('select').value,
-        arrivalOrder: parseInt(r.cells[3].querySelector('input').value, 10)
-      }));
-
-      const res = await fetch('/api/ospp/semaphore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ candidateId, approvers })
-      });
-      const json = await res.json();
-      if (!json.success) {
-        alert(json.message);
+    function removeProcessRow(btn) {
+      const tbody = document.getElementById('process-tbody');
+      if (tbody.querySelectorAll('tr').length <= 1) {
+        alert('At least one approval request is required.');
         return;
       }
+      btn.closest('tr').remove();
+    }
 
-      const d = json.data;
-      document.getElementById('output-placeholder').style.display = 'none';
+    function loadSamplePreset() {
+      document.getElementById('resource-name').value = 'Candidate C101 Approval Record';
+      document.getElementById('initial-semaphore').value = 1;
+      document.getElementById('execution-order-type').value = 'arrival';
+      renderProcessRows(SAMPLE_PROCESSES);
+    }
+
+    function resetForm() {
+      document.getElementById('resource-name').value = 'Candidate C101 Approval Record';
+      document.getElementById('initial-semaphore').value = 1;
+      document.getElementById('execution-order-type').value = 'arrival';
+      renderProcessRows(SAMPLE_PROCESSES.slice(0, 2));
+      document.getElementById('output-section').style.display = 'none';
+    }
+
+    async function runSimulation() {
+      const resourceName = document.getElementById('resource-name').value.trim() || 'Candidate C101 Approval Record';
+      const initialSemaphore = parseInt(document.getElementById('initial-semaphore').value, 10) || 1;
+      const executionOrderType = document.getElementById('execution-order-type').value;
+
+      const rows = document.querySelectorAll('#process-tbody tr');
+      const processes = [];
+
+      rows.forEach(row => {
+        processes.push({
+          id: row.querySelector('.proc-id').value.trim(),
+          name: row.querySelector('.proc-name').value.trim(),
+          arrivalTime: parseInt(row.querySelector('.proc-arrival').value, 10),
+          action: row.querySelector('.proc-action').value,
+          executionTime: parseInt(row.querySelector('.proc-burst').value, 10)
+        });
+      });
+
+      try {
+        const res = await fetch('/api/ospp/semaphore/timeline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            resourceName,
+            initialSemaphore,
+            processes,
+            executionOrderType
+          })
+        });
+
+        const data = await res.json();
+        if (!data.success) {
+          alert('Error: ' + data.message);
+          return;
+        }
+
+        renderOutput(data.data);
+      } catch (err) {
+        alert('Failed to connect to backend: ' + err.message);
+      }
+    }
+
+    function renderOutput(result) {
       document.getElementById('output-section').style.display = 'block';
-      document.getElementById('res-key').textContent = d.resourceKey;
-      document.getElementById('res-owner').textContent = d.committedBy;
-      document.getElementById('res-status').textContent = `${d.finalCandidateStatus} (S=${d.finalSemaphoreValue})`;
 
-      const tbody = document.getElementById('timeline-tbody');
-      tbody.innerHTML = d.timeline.map(item => `
-        <tr>
-          <td>${item.step}</td>
-          <td><strong>${item.actor}</strong></td>
-          <td><span class="badge ${item.state === 'BLOCKED_IN_QUEUE' ? 'badge-warning' : 'badge-info'}">${item.operation}</span></td>
-          <td><strong>${item.semaphoreValue}</strong></td>
-          <td style="font-size: 0.85rem;">${item.detail}</td>
-        </tr>
-      `).join('');
+      // Status card
+      document.getElementById('res-display-name').textContent = result.resourceName;
+      document.getElementById('init-sem-disp').textContent = result.initialSemaphore;
+      document.getElementById('res-final-owner').textContent = result.currentResourceOwner;
+
+      const resBadge = document.getElementById('res-final-status');
+      resBadge.textContent = result.finalResourceStatus === 'AVAILABLE' ? 'RECORD AVAILABLE' : 'RECORD BEING UPDATED';
+      resBadge.className = result.finalResourceStatus === 'AVAILABLE' ? 'status-badge status-completed' : 'status-badge status-lock-acquired';
+
+      const semCircle = document.getElementById('sem-circle-indicator');
+      const semText = document.getElementById('sem-val-text');
+      semCircle.textContent = result.finalSemaphore;
+      if (result.finalSemaphore >= 1) {
+        semCircle.className = 'sem-indicator sem-val-1';
+        semText.textContent = `Approval lock = ${result.finalSemaphore} (Available)`;
+        semText.style.color = '#059669';
+      } else {
+        semCircle.className = 'sem-indicator sem-val-0';
+        semText.textContent = `Approval lock = ${result.finalSemaphore} (In use)`;
+        semText.style.color = '#e11d48';
+      }
+
+      // Metrics
+      document.getElementById('metric-avg-wait').textContent = result.metrics.averageWaitingTime;
+      document.getElementById('metric-avg-ta').textContent = result.metrics.averageTurnaroundTime;
+
+      // Final Queue display
+      const queueContainer = document.getElementById('final-queue-display');
+      queueContainer.innerHTML = '';
+      if (result.waitingQueue && result.waitingQueue.length > 0) {
+        result.waitingQueue.forEach(item => {
+          const chip = document.createElement('span');
+          chip.className = 'queue-chip';
+          chip.textContent = item;
+          queueContainer.appendChild(chip);
+        });
+      } else {
+        queueContainer.innerHTML = '<span style="font-size: 0.85rem; color: var(--text-muted); font-style: italic;">Queue empty (All approval requests processed)</span>';
+      }
+
+      // Timeline Table
+      const timelineTbody = document.getElementById('timeline-tbody');
+      timelineTbody.innerHTML = '';
+
+      result.timeline.forEach(t => {
+        const tr = document.createElement('tr');
+        let statusClass = 'status-ready';
+        if (t.status === 'RUNNING') statusClass = 'status-running';
+        if (t.status === 'WAITING') statusClass = 'status-waiting';
+        if (t.status === 'LOCK ACQUIRED') statusClass = 'status-lock-acquired';
+        if (t.status === 'LOCK RELEASED') statusClass = 'status-lock-released';
+        if (t.status === 'COMPLETED') statusClass = 'status-completed';
+
+        tr.innerHTML = `
+          <td><strong>Time ${t.time}</strong></td>
+          <td><strong>${t.processId}</strong> (${t.processName})</td>
+          <td><span class="badge badge-info" style="font-size: 0.75rem;">${formatApprovalAction(t.action)}</span></td>
+          <td><code>Lock = ${t.semaphoreValue}</code></td>
+          <td><strong>${t.resourceOwner}</strong></td>
+          <td><span class="status-badge ${statusClass}">${formatApprovalStatus(t.status)}</span></td>
+          <td>${formatApprovalText(t.message)}</td>
+        `;
+        timelineTbody.appendChild(tr);
+      });
+
+      // Process Metrics Table
+      const summaryTbody = document.getElementById('process-summary-tbody');
+      summaryTbody.innerHTML = '';
+      result.processSummary.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${p.id}</strong></td>
+          <td>${p.name}</td>
+          <td><span class="badge badge-info">${formatApprovalAction(p.action)}</span></td>
+          <td>${p.arrivalTime}</td>
+          <td>${p.executionTime}</td>
+          <td>${p.startTime !== null ? p.startTime : '-'}</td>
+          <td>${p.completionTime !== null ? p.completionTime : '-'}</td>
+          <td><strong style="color: var(--accent);">${p.waitingTime}</strong></td>
+          <td><strong>${p.turnaroundTime}</strong></td>
+          <td><span class="status-badge status-completed">${formatApprovalStatus(p.status)}</span></td>
+        `;
+        summaryTbody.appendChild(tr);
+      });
+
+      // Complete Audit Log
+      const auditTbody = document.getElementById('audit-log-tbody');
+      auditTbody.innerHTML = '';
+      result.executionLog.forEach(l => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>#${l.step}</strong></td>
+          <td>Time ${l.time}</td>
+          <td><span class="badge badge-info" style="font-size: 0.7rem;">${formatApprovalEvent(l.action)}</span></td>
+          <td>${l.processId}</td>
+          <td><code>${l.semaphoreBefore} → ${l.semaphoreAfter}</code></td>
+          <td>${l.resourceOwner}</td>
+          <td>[${l.waitingQueue.join(', ')}]</td>
+          <td>${formatApprovalText(l.details)}</td>
+        `;
+        auditTbody.appendChild(tr);
+      });
+
+      // Scroll to output
+      document.getElementById('output-section').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Initialize with sample preset
+    document.addEventListener('DOMContentLoaded', () => {
+      loadSamplePreset();
     });
   </script>
 </body>

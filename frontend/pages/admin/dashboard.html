@@ -95,17 +95,19 @@
       <!-- Academic Engines Launchpad -->
       <div class="card" style="margin-bottom: 1.5rem;">
         <div class="card-title">
-          <span>Academic Engines Direct Launchpad (10 Working Implementations)</span>
+          <span>Academic Engines Direct Launchpad</span>
           <a href="interval-detection.html" class="btn btn-primary" style="font-size: 0.8rem; padding: 0.3rem 0.7rem;">🔍 Conflict Radar</a>
         </div>
-        <div class="grid-5" style="margin-top: 0.5rem;">
+        <div class="grid-4" style="margin-top: 0.5rem;">
           <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
             <strong style="font-size: 0.85rem; color: var(--info);">OSPP Engine</strong>
             <div style="margin-top: 0.4rem; font-size: 0.8rem;">
               <div><a href="ospp-fcfs.html" style="color: var(--accent); font-weight: 600;">▶ 1. FCFS Scheduling</a></div>
               <div><a href="ospp-priority.html" style="color: var(--accent); font-weight: 600;">▶ 2. Priority Scheduling</a></div>
               <div><a href="ospp-semaphore.html" style="color: var(--accent); font-weight: 600;">▶ 3. Semaphore Mutex</a></div>
-              <div><a href="ospp-bankers.html" style="color: var(--accent); font-weight: 600;">▶ 4. Banker's Avoidance</a></div>
+              <div><a href="ospp-reader-writer.html" style="color: var(--accent); font-weight: 600;">▶ 4. Reader–Writer Sync</a></div>
+              <div><a href="ospp-multithreading.html" style="color: var(--accent); font-weight: 600;">▶ 5. Multithreading Workers</a></div>
+              <div><a href="ospp-critical-section.html" style="color: var(--accent); font-weight: 600;">▶ 6. Critical Section Sync</a></div>
             </div>
           </div>
           <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
@@ -113,6 +115,9 @@
             <div style="margin-top: 0.4rem; font-size: 0.8rem;">
               <div><a href="interval-detection.html" style="color: var(--accent); font-weight: 600;">▶ 1. Interval Overlap</a></div>
               <div><a href="greedy-allocation.html" style="color: var(--accent); font-weight: 600;">▶ 2. Greedy Room Alloc</a></div>
+              <div><a href="merge-sort.html" style="color: var(--accent); font-weight: 600;">▶ 3. Merge Sort Candidates</a></div>
+              <div><a href="binary-search.html" style="color: var(--accent); font-weight: 600;">▶ 4. Binary Search (USN)</a></div>
+              <div><a href="bfs-broadcast.html" style="color: var(--accent); font-weight: 600;">▶ 5. BFS Notification Broadcast</a></div>
             </div>
           </div>
           <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
@@ -123,10 +128,11 @@
             </div>
           </div>
           <div style="background: #f8fafc; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);">
-            <strong style="font-size: 0.85rem; color: var(--danger);">Engine 4: DBMS</strong>
+            <strong style="font-size: 0.85rem; color: var(--danger);">DBMS Engine</strong>
             <div style="margin-top: 0.4rem; font-size: 0.8rem;">
-              <div><a href="dbms-transaction.html" style="color: var(--accent); font-weight: 600;">▶ 1. ACID Transactions</a></div>
-              <div><a href="dbms-procedures.html" style="color: var(--accent); font-weight: 600;">▶ 2. Stored Procs & Triggers</a></div>
+              <div><a href="dbms-retrieval.html" style="color: var(--accent); font-weight: 600;">▶ 1. Candidate Application Retrieval</a></div>
+              <div><a href="dbms-progress.html" style="color: var(--accent); font-weight: 600;">▶ 2. Candidate Progress Tracker</a></div>
+              <div><a href="dbms-acid.html" style="color: var(--accent); font-weight: 600;">▶ 3. ACID Properties</a></div>
             </div>
           </div>
         </div>
@@ -145,6 +151,45 @@
           <button type="button" class="btn btn-outline" onclick="openResultModal()">+ Declare Result</button>
         </div>
       </div>
+
+      <!-- OSPP Multithreading Background Monitor -->
+      <div class="card">
+        <div class="action-bar">
+          <div>
+            <h3 style="font-size: 1.05rem; color: var(--primary);">OSPP Multithreading Background Processing</h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted); margin: 0;">4 concurrent worker threads for applications, approvals, notifications, and reports.</p>
+          </div>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-success" onclick="startOsppMultithreading()" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">▶ Start Workers</button>
+            <button type="button" class="btn btn-danger" onclick="stopOsppMultithreading()" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">■ Stop Workers</button>
+            <button type="button" class="btn btn-outline" onclick="refreshOsppMultithreading()" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">↻ Refresh</button>
+            <a href="ospp-multithreading.html" class="btn btn-outline" style="font-size: 0.8rem; padding: 0.35rem 0.75rem;">Open Full Lab</a>
+          </div>
+        </div>
+        <div id="dash-mt-metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem; font-size: 0.82rem; margin-bottom: 0.75rem;">
+          <div><strong>Active Threads:</strong> <span id="dash-mt-active">0</span></div>
+          <div><strong>Apps Processed:</strong> <span id="dash-mt-apps">0</span></div>
+          <div><strong>Approvals:</strong> <span id="dash-mt-approvals">0</span></div>
+          <div><strong>Notifications:</strong> <span id="dash-mt-notifs">0</span></div>
+          <div><strong>Report Status:</strong> <span id="dash-mt-report">Pending</span></div>
+          <div><strong>Exec Time:</strong> <span id="dash-mt-time">0 ms</span></div>
+        </div>
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.8rem;">
+            <thead>
+              <tr>
+                <th>Thread Name</th>
+                <th>Thread ID</th>
+                <th>Status</th>
+                <th>Processed</th>
+              </tr>
+            </thead>
+            <tbody id="dash-mt-threads-tbody">
+              <tr><td colspan="4" style="text-align: center; color: var(--text-muted);">Click "Start Workers" to run concurrent OSPP threads.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ============================================================= -->
@@ -155,10 +200,25 @@
         <div class="action-bar">
           <div>
             <h2 style="font-size: 1.2rem; color: var(--primary);">Student Profiles & Eligibility</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted);">Manage registered candidates, academic CGPAs, and verified profiles.</p>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">
+              Manage registered candidates, academic CGPAs, and verified profiles.
+              <span id="students-sort-status" style="color: var(--accent); font-weight: 600;"></span>
+            </p>
           </div>
-          <button type="button" class="btn btn-primary" onclick="openAddStudentModal()">+ Add Student</button>
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-accent" onclick="sortStudentsByCgpaMergeSort()">Sort by CGPA (Merge Sort)</button>
+            <button type="button" class="btn btn-outline" onclick="loadStudents()">Reset Order</button>
+            <button type="button" class="btn btn-primary" onclick="openAddStudentModal()">+ Add Student</button>
+          </div>
         </div>
+
+        <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-bottom: 1rem;">
+          <input type="text" id="admin-usn-search" class="form-control" style="max-width: 260px;" placeholder="Search student by USN (e.g. 1MS21CS001)" onkeydown="if(event.key==='Enter'){event.preventDefault(); searchStudentByUsnBinary();}">
+          <button type="button" class="btn btn-outline" onclick="searchStudentByUsnBinary()">Search USN (Binary Search)</button>
+          <button type="button" class="btn btn-outline" onclick="clearUsnSearchResult()" style="font-size: 0.8rem;">Clear</button>
+        </div>
+
+        <div id="admin-usn-search-result" style="display: none; margin-bottom: 1rem;"></div>
 
         <div class="table-responsive">
           <table class="table" style="font-size: 0.85rem;">

@@ -82,14 +82,48 @@ async function initDB() {
 
   try {
     pool = mysql.createPool(dbConfig);
+    pool.on('error', (err) => {
+      console.error('[Database] MySQL pool error:', err.message || err.code);
+      if (err.code === 'PROTOCOL_CONNECTION_LOST' || err.code === 'ECONNRESET') {
+        isConnectedToMySQL = false;
+      }
+    });
     const connection = await pool.getConnection();
     await connection.ping();
     connection.release();
     isConnectedToMySQL = true;
-    console.log('[Database] Connected to live MySQL 8.x database: placement_management');
+    console.log(`[Database] Connected to live MySQL database: ${dbConfig.database}`);
   } catch (err) {
     isConnectedToMySQL = false;
-    console.warn('[Database] MySQL connection failed or XAMPP is offline. Falling back to in-memory relational store. Error:', err.message);
+    console.warn('[Database] MySQL connection failed or XAMPP is offline. Falling back to in-memory relational store. Error:', err.message || err.code);
+  }
+}
+
+async function checkHealth() {
+  const dbName = process.env.DB_NAME || 'placement_management';
+  if (!pool || !isConnectedToMySQL) {
+    return {
+      connected: false,
+      mode: 'in-memory',
+      database: dbName,
+      message: 'MySQL pool is not connected'
+    };
+  }
+  try {
+    await pool.query('SELECT 1 AS ok');
+    return {
+      connected: true,
+      mode: 'mysql',
+      database: dbName
+    };
+  } catch (err) {
+    isConnectedToMySQL = false;
+    return {
+      connected: false,
+      mode: 'in-memory',
+      database: dbName,
+      error: err.message || err.code
+    };
   }
 }
 
@@ -191,6 +225,7 @@ module.exports = {
   initDB,
   query,
   getConnection,
+  checkHealth,
   getInMemStore: () => inMemoryDB,
   isMySQLConnected: () => isConnectedToMySQL
 };

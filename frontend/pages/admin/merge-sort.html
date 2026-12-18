@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DSA Impl 3: Merge Sort Candidate Ranking | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">DSA Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">OSPP FCFS</a>
+      <a href="interval-detection.html">DSA Interval</a>
+      <a href="greedy-allocation.html">DSA Greedy</a>
+      <a href="merge-sort.html" class="active">DSA Merge Sort</a>
+      <a href="dbms-retrieval.html">DBMS Retrieval</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-accent" style="margin-bottom: 0.35rem; background: var(--accent-light); color: var(--accent);">Engine 2 – DSA • Implementation 3</div>
+        <h1 class="page-title">Merge Sort (Candidate Merit Ranking)</h1>
+        <p class="page-subtitle">Sorts candidate records by CGPA in descending order and resolves equal-CGPA ties alphabetically by candidate name.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <!-- Complexity Callout -->
+    <div class="card" style="background: #eef2ff; border-left: 4px solid var(--accent); padding: 1rem 1.5rem; margin-bottom: 1.5rem;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h3 style="font-size: 1rem; color: var(--accent); margin-bottom: 0.25rem;">⚡ Algorithm Principles:</h3>
+          <p style="font-size: 0.85rem; color: #3730a3; margin: 0;">
+            1. Recursively divide the candidate list into halves until sublists have size &le; 1.
+            2. Merge sorted halves by picking the higher CGPA first.
+            3. When two candidates have the same CGPA, pick the alphabetically smaller name first.
+          </p>
+        </div>
+        <div style="text-align: right;">
+          <span class="badge badge-info" style="font-size: 0.85rem;">Time Complexity: O(n log n)</span>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">Space Complexity: O(n)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <!-- Input Section -->
+      <div class="card">
+        <div class="card-title">
+          <span>Candidate Records Input</span>
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadDbStudents()">Load DB Students</button>
+            <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadTiePreset()">Tie-Break Sample</button>
+          </div>
+        </div>
+
+        <form id="merge-sort-form">
+          <div class="table-responsive">
+            <table class="table" id="merge-input-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>USN</th>
+                  <th>Department</th>
+                  <th>CGPA</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="merge-input-tbody">
+                <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Loading database students...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; margin-top: 1rem; flex-wrap: wrap;">
+            <button type="button" class="btn btn-outline" onclick="addCandidateRow()">+ Add Candidate</button>
+            <button type="submit" class="btn btn-primary" id="btn-run-merge">▶ Run Merge Sort</button>
+          </div>
+        </form>
+
+        <div class="info-callout" style="margin-top: 1.5rem;">
+          <strong>Real Project Integration:</strong>
+          Connected directly to the MySQL <code>Students</code> table via <code>GET /api/algorithms/sort-candidates</code> and also available in the <a href="dashboard.html" style="color: var(--accent); font-weight: 600;">Admin Console → Students</a> tab.
+        </div>
+      </div>
+
+      <!-- Output Section -->
+      <div class="card">
+        <div class="card-title">Sorted Merit List Output</div>
+
+        <div id="merge-placeholder" style="color: var(--text-muted); text-align: center; padding: 3rem 1rem;">
+          Click "Run Merge Sort" to rank candidates by CGPA descending (and name ascending on ties).
+        </div>
+
+        <div id="merge-content" style="display: none;">
+          <div style="display: flex; gap: 1rem; margin-bottom: 1.25rem;">
+            <div style="flex: 1; background: #d1fae5; padding: 1rem; border-radius: 8px; text-align: center;">
+              <span style="font-size: 0.75rem; color: #065f46; font-weight: 700; text-transform: uppercase;">Candidates Sorted</span>
+              <div id="merge-total-count" style="font-size: 2rem; font-weight: 800; color: #059669;">--</div>
+            </div>
+            <div style="flex: 1; background: #e0f2fe; padding: 1rem; border-radius: 8px; text-align: center;">
+              <span style="font-size: 0.75rem; color: #0369a1; font-weight: 700; text-transform: uppercase;">Complexity</span>
+              <div id="merge-complexity" style="font-size: 1.2rem; font-weight: 800; color: #0284c7; margin-top: 0.35rem;">O(n log n) / O(n)</div>
+            </div>
+          </div>
+
+          <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Ranked Candidates (CGPA ↓, Name ↑)</h4>
+          <div class="table-responsive">
+            <table class="table" style="font-size: 0.85rem;">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Name</th>
+                  <th>USN</th>
+                  <th>Department</th>
+                  <th>CGPA</th>
+                </tr>
+              </thead>
+              <tbody id="merge-output-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function addCandidateRow(candidate = { name: '', usn: '', department: 'Computer Science', cgpa: '8.50' }) {
+      const tbody = document.getElementById('merge-input-tbody');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><input type="text" class="form-control" value="${escapeHtml(candidate.name)}" placeholder="Candidate Name" required></td>
+        <td><input type="text" class="form-control" value="${escapeHtml(candidate.usn)}" placeholder="1MS21CS000"></td>
+        <td><input type="text" class="form-control" value="${escapeHtml(candidate.department)}" placeholder="Department"></td>
+        <td><input type="number" step="0.01" min="0" max="10" class="form-control" value="${escapeHtml(candidate.cgpa)}" required></td>
+        <td><button type="button" class="btn btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeRow(this)">✕</button></td>
+      `;
+      tbody.appendChild(tr);
+    }
+
+    function removeRow(btn) {
+      const tbody = document.getElementById('merge-input-tbody');
+      if (tbody.children.length > 1) {
+        btn.closest('tr').remove();
+      }
+    }
+
+    function populateInputRows(list) {
+      const tbody = document.getElementById('merge-input-tbody');
+      tbody.innerHTML = '';
+      list.forEach(item => addCandidateRow(item));
+    }
+
+    async function loadDbStudents() {
+      const tbody = document.getElementById('merge-input-tbody');
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">Loading database students...</td></tr>';
+      try {
+        const res = await fetch('/api/placement/students');
+        const json = await res.json();
+        if (json.success && Array.isArray(json.students) && json.students.length > 0) {
+          populateInputRows(json.students);
+        } else {
+          loadTiePreset();
+        }
+      } catch (err) {
+        loadTiePreset();
+      }
+    }
+
+    function loadTiePreset() {
+      populateInputRows([
+        { name: 'Rohan Verma', usn: '1MS21EC015', department: 'Electronics', cgpa: '8.50' },
+        { name: 'Aarav Sharma', usn: '1MS21CS001', department: 'Computer Science', cgpa: '8.50' },
+        { name: 'Diya Patel', usn: '1MS21CS042', department: 'Information Science', cgpa: '9.15' },
+        { name: 'Bhavya Nair', usn: '1MS21CS019', department: 'Computer Science', cgpa: '8.50' },
+        { name: 'Karthik Rao', usn: '1MS21IS011', department: 'Information Science', cgpa: '7.80' }
+      ]);
+    }
+
+    document.getElementById('merge-sort-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rows = Array.from(document.querySelectorAll('#merge-input-tbody tr'));
+      const candidates = rows.map((tr, idx) => {
+        const inputs = tr.querySelectorAll('input');
+        return {
+          id: idx + 1,
+          name: inputs[0].value.trim(),
+          usn: inputs[1].value.trim() || '-',
+          department: inputs[2].value.trim() || '-',
+          cgpa: parseFloat(inputs[3].value)
+        };
+      });
+
+      const res = await fetch('/api/algorithms/sort-candidates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ candidates })
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        alert(json.message || 'Merge Sort failed');
+        return;
+      }
+
+      document.getElementById('merge-placeholder').style.display = 'none';
+      document.getElementById('merge-content').style.display = 'block';
+      document.getElementById('merge-total-count').textContent = json.totalCandidates;
+      document.getElementById('merge-complexity').textContent = `${json.timeComplexity} / ${json.spaceComplexity}`;
+
+      const outTbody = document.getElementById('merge-output-tbody');
+      outTbody.innerHTML = json.candidates.map((c, index) => `
+        <tr>
+          <td><strong>#${index + 1}</strong></td>
+          <td><strong>${escapeHtml(c.name)}</strong></td>
+          <td><code>${escapeHtml(c.usn || '-')}</code></td>
+          <td>${escapeHtml(c.department || '-')}</td>
+          <td><span class="badge badge-success">${Number(c.cgpa).toFixed(2)}</span></td>
+        </tr>
+      `).join('');
+    });
+
+    loadDbStudents();
+  </script>
+</body>
+</html>
