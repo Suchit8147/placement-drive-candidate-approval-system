@@ -101,6 +101,7 @@ CREATE TABLE Applications (
     applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     status ENUM('applied', 'shortlisted', 'in_progress', 'selected', 'rejected') DEFAULT 'applied',
     current_round_id INT NULL,
+    assigned_priority TINYINT UNSIGNED NULL,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_app_drive FOREIGN KEY (drive_id) REFERENCES PlacementDrives(id) ON DELETE CASCADE,
     CONSTRAINT fk_app_student FOREIGN KEY (student_id) REFERENCES Students(id) ON DELETE CASCADE,
@@ -189,4 +190,21 @@ CREATE TABLE Notifications (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_notify_user FOREIGN KEY (user_id) REFERENCES Users(id) ON DELETE CASCADE,
     INDEX idx_notify_user_status (user_id, status)
+) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------
+-- 12. ApprovalHistory Table (DBMS ACID Transaction Audit Trail)
+-- ---------------------------------------------------------------------
+CREATE TABLE ApprovalHistory (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    transaction_id VARCHAR(30) NOT NULL,
+    application_id INT NOT NULL,
+    previous_status VARCHAR(30) NOT NULL,
+    decision ENUM('Pending', 'Approved', 'Rejected') NOT NULL,
+    officer_name VARCHAR(100) NOT NULL,
+    remarks VARCHAR(255) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_approval_history_app FOREIGN KEY (application_id) REFERENCES Applications(id) ON DELETE CASCADE,
+    INDEX idx_approval_app_id (application_id),
+    INDEX idx_approval_tx_id (transaction_id)
 ) ENGINE=InnoDB;

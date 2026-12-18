@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DBMS Impl 3: ACID Properties | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">DBMS Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="dbms-retrieval.html">DBMS Retrieval</a>
+      <a href="dbms-progress.html">Candidate Progress Tracker</a>
+      <a href="dbms-acid.html" class="active">ACID Properties</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-danger" style="margin-bottom: 0.35rem;">Engine 4 – DBMS • Implementation 3</div>
+        <h1 class="page-title">MySQL InnoDB ACID Properties Demonstration</h1>
+        <p class="page-subtitle">Live database transactions demonstrating Atomicity, Consistency, Isolation, and Durability on <code>placement_management</code>.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <!-- Shared Target Application Selector -->
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-title">
+        <span>Target Candidate Application (Live MySQL InnoDB)</span>
+        <button type="button" class="btn btn-outline" style="padding: 0.2rem 0.6rem; font-size: 0.8rem;" onclick="loadInitialData()">↻ Refresh DB State</button>
+      </div>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="acid-app-select">Select Application</label>
+          <select id="acid-app-select" class="form-control"></select>
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label" for="acid-officer-name">Placement Officer Name</label>
+          <input type="text" id="acid-officer-name" class="form-control" value="Placement Officer">
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. ATOMICITY & 2. CONSISTENCY -->
+    <div class="grid-2" style="margin-bottom: 1.5rem;">
+      <!-- Atomicity Section -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-title">1. Atomicity (All-or-Nothing Transaction)</div>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">
+          Updates <code>Applications.status</code> to Approved (<code>selected</code>) and inserts into <code>ApprovalHistory</code> inside one InnoDB transaction.
+        </p>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <button type="button" class="btn btn-success" onclick="runAtomicity(false)">✔ Approve Candidate (COMMIT)</button>
+          <button type="button" class="btn btn-danger" onclick="runAtomicity(true)">⚠ Simulate Transaction Failure (ROLLBACK)</button>
+        </div>
+
+        <div id="atomicity-result" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.85rem; border-radius: 6px; font-size: 0.84rem;">
+          <div><strong>Transaction Status:</strong> <span id="atom-tx-status" class="badge badge-neutral">Not Run</span></div>
+          <div style="margin-top: 0.4rem;"><strong>Application Status:</strong> <span id="atom-app-status">-</span></div>
+          <div style="margin-top: 0.25rem;"><strong>Approval History Inserted:</strong> <span id="atom-hist-status">-</span></div>
+        </div>
+      </div>
+
+      <!-- Consistency Section -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-title">2. Consistency (Constraints &amp; Rules)</div>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">
+          Verifies MySQL <code>CHECK</code>, <code>UNIQUE</code>, <code>FOREIGN KEY</code>, <code>NOT NULL</code>, and status <code>ENUM</code> constraints via rolled-back test queries.
+        </p>
+
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+          <button type="button" class="btn btn-outline" onclick="runConsistency('invalid_cgpa', { cgpa: 11.5 })">Test Invalid CGPA (11.5)</button>
+          <button type="button" class="btn btn-outline" onclick="runConsistency('duplicate_application', {})">Test Duplicate Application</button>
+          <button type="button" class="btn btn-outline" onclick="runConsistency('invalid_status', { status: 'InvalidStatus' })">Test Invalid Status</button>
+        </div>
+
+        <div id="consistency-result" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.85rem; border-radius: 6px; font-size: 0.84rem;">
+          Run any consistency test above to inspect MySQL constraint enforcement.
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. ISOLATION & 4. DURABILITY -->
+    <div class="grid-2" style="margin-bottom: 1.5rem;">
+      <!-- Isolation Section -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-title">3. Isolation (Concurrent Officers Locking)</div>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 1rem;">
+          Launches two separate MySQL connections concurrently using <code>REPEATABLE READ</code>, <code>SELECT ... FOR UPDATE</code>, and atomic conditional <code>UPDATE</code>.
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 0.75rem;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="iso-a">Officer A Decision</label>
+            <select id="iso-a" class="form-control">
+              <option value="Approved" selected>Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" for="iso-b">Officer B Decision</label>
+            <select id="iso-b" class="form-control">
+              <option value="Rejected" selected>Rejected</option>
+              <option value="Approved">Approved</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="runIsolation()" style="margin-bottom: 1rem;">⚡ Simulate Two Officers Simultaneously</button>
+
+        <div id="isolation-result" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.85rem; border-radius: 6px; font-size: 0.84rem;">
+          Click above to execute concurrent MySQL row-locked transactions.
+        </div>
+      </div>
+
+      <!-- Durability Section -->
+      <div class="card" style="margin-bottom: 0;">
+        <div class="card-title">
+          <span>4. Durability (Persistent InnoDB Storage)</span>
+          <button type="button" class="btn btn-success" style="padding: 0.25rem 0.65rem; font-size: 0.8rem;" onclick="verifyDurability()">✔ Verify DB Persistence</button>
+        </div>
+        <p style="font-size: 0.84rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          Confirms committed statuses and <code>ApprovalHistory</code> rows persist in InnoDB across connections and server restarts.
+        </p>
+        <div id="durability-verify-msg" style="background: #f8fafc; border: 1px solid var(--border); padding: 0.75rem; border-radius: 6px; font-size: 0.84rem; margin-bottom: 0.75rem;">
+          Loading persistent InnoDB records...
+        </div>
+        <div class="table-responsive" style="max-height: 220px; overflow-y: auto;">
+          <table class="table" style="font-size: 0.78rem;">
+            <thead>
+              <tr>
+                <th>App #</th>
+                <th>Student (USN)</th>
+                <th>Company</th>
+                <th>Persisted Status</th>
+              </tr>
+            </thead>
+            <tbody id="durability-apps-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Saved Approval History & Transaction Logs -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Transaction Logs</div>
+        <pre id="acid-tx-logs" style="background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 6px; font-size: 0.82rem; min-height: 180px; white-space: pre-wrap;">Run any ACID operation to view live transaction logs...</pre>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Saved Approval History (InnoDB)</div>
+        <div class="table-responsive" style="max-height: 240px; overflow-y: auto;">
+          <table class="table" style="font-size: 0.78rem;">
+            <thead>
+              <tr>
+                <th>TX ID</th>
+                <th>App #</th>
+                <th>Prev</th>
+                <th>Decision</th>
+                <th>Officer</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="approval-history-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function appendTxLogs(title, logs) {
+      const pre = document.getElementById('acid-tx-logs');
+      const block = `[${title}]\n${(logs || []).join('\n')}`;
+      pre.textContent = block;
+    }
+
+    async function loadInitialData() {
+      const durRes = await fetch('/api/dbms/acid/durability');
+      const dur = await durRes.json();
+      if (!dur.success) {
+        document.getElementById('durability-verify-msg').textContent = dur.message || 'MySQL offline.';
+        return;
+      }
+
+      const sel = document.getElementById('acid-app-select');
+      const previousSelected = sel.value;
+      sel.innerHTML = (dur.applications || []).map(a =>
+        `<option value="${a.application_id}">App #${a.application_id}: ${escapeHtml(a.student_name)} (${escapeHtml(a.usn)}) — ${escapeHtml(a.company_name)} [${escapeHtml(a.status)}]</option>`
+      ).join('');
+      if (previousSelected) sel.value = previousSelected;
+
+      document.getElementById('durability-apps-tbody').innerHTML = (dur.applications || []).map(a => `
+        <tr>
+          <td>#${a.application_id}</td>
+          <td>${escapeHtml(a.student_name)} (<code>${escapeHtml(a.usn)}</code>)</td>
+          <td>${escapeHtml(a.company_name)}</td>
+          <td><span class="badge badge-info">${escapeHtml(a.status)}</span></td>
+        </tr>
+      `).join('');
+
+      const histTbody = document.getElementById('approval-history-tbody');
+      if (!dur.approvalHistory || dur.approvalHistory.length === 0) {
+        histTbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No approval history records yet.</td></tr>';
+      } else {
+        histTbody.innerHTML = dur.approvalHistory.map(h => `
+          <tr>
+            <td><code>${escapeHtml(h.transaction_id)}</code></td>
+            <td>#${h.application_id}</td>
+            <td>${escapeHtml(h.previous_status)}</td>
+            <td><span class="badge ${h.decision === 'Approved' ? 'badge-success' : h.decision === 'Rejected' ? 'badge-danger' : 'badge-warning'}">${escapeHtml(h.decision)}</span></td>
+            <td>${escapeHtml(h.officer_name)}</td>
+            <td>${escapeHtml(h.created_at)}</td>
+          </tr>
+        `).join('');
+      }
+
+      const enginesText = (dur.storageEngines || []).map(e => `${e.table}: ${e.engine}`).join(', ');
+      document.getElementById('durability-verify-msg').innerHTML =
+        `Storage Engines: <strong>${escapeHtml(enginesText)}</strong>`;
+    }
+
+    async function runAtomicity(simulateFailure) {
+      const applicationId = parseInt(document.getElementById('acid-app-select').value, 10) || 1;
+      const officerName = document.getElementById('acid-officer-name').value.trim() || 'Placement Officer';
+
+      const res = await fetch('/api/dbms/acid/atomicity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicationId, officerName, simulateFailure })
+      });
+      const json = await res.json();
+
+      const badge = document.getElementById('atom-tx-status');
+      badge.textContent = json.transactionStatus || 'Unknown';
+      badge.className = `badge ${json.transactionStatus === 'Committed' ? 'badge-success' : 'badge-danger'}`;
+
+      document.getElementById('atom-app-status').textContent =
+        `Before: ${json.statusBefore} → After: ${json.statusAfter} (Updated: ${json.applicationStatusUpdated ? 'Yes' : 'No — Restored'})`;
+      document.getElementById('atom-hist-status').textContent =
+        json.approvalHistoryInserted ? 'Yes (Saved in ApprovalHistory)' : 'No (Rolled Back)';
+
+      appendTxLogs(`Atomicity (${json.transactionId})`, json.logs);
+      await loadInitialData();
+    }
+
+    async function runConsistency(testType, extra) {
+      const res = await fetch('/api/dbms/acid/consistency', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ testType, ...extra })
+      });
+      const json = await res.json();
+      const box = document.getElementById('consistency-result');
+      box.style.borderLeft = `4px solid ${json.constraintBlocked ? 'var(--success)' : 'var(--warning)'}`;
+      box.innerHTML = `<strong>${json.constraintBlocked ? 'Constraint Enforced:' : 'Result:'}</strong> ${escapeHtml(json.message)}<br><small style="color: var(--text-muted);">DB Error Code: ${escapeHtml(json.dbErrorCode || 'None')}</small>`;
+      appendTxLogs(`Consistency (${testType})`, json.logs);
+    }
+
+    async function runIsolation() {
+      const applicationId = parseInt(document.getElementById('acid-app-select').value, 10) || 1;
+      const officerAStatus = document.getElementById('iso-a').value;
+      const officerBStatus = document.getElementById('iso-b').value;
+
+      const res = await fetch('/api/dbms/acid/isolation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicationId, officerAStatus, officerBStatus })
+      });
+      const json = await res.json();
+      const box = document.getElementById('isolation-result');
+      if (!res.ok) {
+        box.textContent = json.message || 'Isolation test failed.';
+        return;
+      }
+
+      box.innerHTML = `
+        <div><strong>Mechanism:</strong> ${escapeHtml(json.isolationMechanism)}</div>
+        <div style="margin-top: 0.35rem;"><strong>${escapeHtml(json.officerA.officer)} (${escapeHtml(json.officerA.transactionId)}):</strong> <span class="badge badge-success">${escapeHtml(json.officerA.outcome)}</span> — ${escapeHtml(json.officerA.message)}</div>
+        <div style="margin-top: 0.35rem;"><strong>${escapeHtml(json.officerB.officer)} (${escapeHtml(json.officerB.transactionId)}):</strong> <span class="badge badge-warning">${escapeHtml(json.officerB.outcome)}</span> — ${escapeHtml(json.officerB.message)}</div>
+        <div style="margin-top: 0.35rem;"><strong>Final DB Status:</strong> <code>${escapeHtml(json.finalStatus)}</code> | Only One Succeeded: <strong>${json.onlyOneTransitionSucceeded}</strong></div>
+      `;
+      appendTxLogs(`Isolation (${json.officerA.transactionId} vs ${json.officerB.transactionId})`, json.logs);
+      await loadInitialData();
+    }
+
+    async function verifyDurability() {
+      const res = await fetch('/api/dbms/acid/durability/verify', { method: 'POST' });
+      const json = await res.json();
+      const box = document.getElementById('durability-verify-msg');
+      box.style.borderLeft = `4px solid ${json.consistent && json.innodbConfirmed ? 'var(--success)' : 'var(--danger)'}`;
+      box.innerHTML = `<strong>${escapeHtml(json.message)}</strong><br><small>InnoDB Confirmed: ${json.innodbConfirmed} | Fresh Connection: ${json.verifiedViaFreshConnection} | Consistent: ${json.consistent}</small>`;
+      appendTxLogs('Durability Verification', [json.message]);
+    }
+
+    loadInitialData();
+  </script>
+</body>
+</html>

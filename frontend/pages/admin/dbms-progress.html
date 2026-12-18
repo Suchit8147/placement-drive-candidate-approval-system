@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DBMS Impl 2: Candidate Progress Tracker | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+  <style>
+    .search-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 1rem;
+      align-items: end;
+    }
+
+    .candidate-profile,
+    .summary-grid,
+    .stage-details {
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .candidate-profile {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+
+    .summary-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin: 1rem 0;
+    }
+
+    .summary-card,
+    .profile-field,
+    .stage-details > div {
+      min-width: 0;
+      padding: 0.85rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .summary-label,
+    .profile-label,
+    .stage-label {
+      display: block;
+      margin-bottom: 0.3rem;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .summary-value,
+    .profile-value {
+      color: var(--primary);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .journey-card {
+      margin-top: 1.25rem;
+      padding: 1.25rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #f8fafc;
+    }
+
+    .journey-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      height: 8px;
+      margin-top: 0.5rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #e2e8f0;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--success);
+      transition: width 250ms ease;
+    }
+
+    .progress-timeline {
+      position: relative;
+      display: grid;
+      gap: 0.75rem;
+      margin: 1rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .timeline-stage {
+      position: relative;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-left: 4px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .timeline-stage.is-complete { border-left-color: var(--success); }
+    .timeline-stage.is-pending { border-left-color: var(--warning); }
+    .timeline-stage.is-rejected { border-left-color: var(--danger); }
+
+    .stage-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .stage-heading h3 {
+      margin: 0;
+      color: var(--primary);
+      font-size: 0.95rem;
+    }
+
+    .stage-details {
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    }
+
+    .stage-details .remarks-field {
+      grid-column: 1 / -1;
+    }
+
+    .status-pill {
+      flex: 0 0 auto;
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .status-pill.complete { background: #dcfce7; color: #166534; }
+    .status-pill.pending { background: #fef3c7; color: #92400e; }
+    .status-pill.rejected { background: #ffe4e6; color: #9f1239; }
+
+    .rejection-panel {
+      margin-top: 1rem;
+      padding: 1rem;
+      border: 1px solid #fecdd3;
+      border-left: 4px solid var(--danger);
+      border-radius: 8px;
+      background: #fff1f2;
+    }
+
+    @media (max-width: 800px) {
+      .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 520px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .journey-card { padding: 0.85rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">DBMS Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="dbms-retrieval.html">DBMS Retrieval</a>
+      <a href="dbms-progress.html" class="active">Candidate Progress Tracker</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-danger" style="margin-bottom: 0.35rem;">Engine 4 – DBMS • Implementation 2</div>
+        <h1 class="page-title">Candidate Progress Tracker</h1>
+        <p class="page-subtitle">Track a candidate's placement journey across applications, eligibility checks, and recorded interview rounds.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <section class="card" style="margin-bottom: 1.25rem;">
+      <div class="card-title">Search Candidate Progress</div>
+      <form id="progress-form" class="search-grid">
+        <div class="form-group">
+          <label class="form-label" for="candidate-id">Candidate ID</label>
+          <input type="number" class="form-control" id="candidate-id" min="1" step="1" placeholder="Enter candidate ID" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="candidate-name">Candidate Name (optional)</label>
+          <input type="text" class="form-control" id="candidate-name" maxlength="100" placeholder="Filter by candidate name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="company-name">Company Name (optional)</label>
+          <input type="text" class="form-control" id="company-name" maxlength="150" placeholder="Filter by company">
+        </div>
+        <button type="submit" class="btn btn-primary" id="track-button">Track Progress</button>
+      </form>
+    </section>
+
+    <div id="progress-message" role="status" aria-live="polite" hidden style="padding: 0.85rem 1rem; border-radius: 6px; margin-bottom: 1rem;"></div>
+    <section id="progress-results" hidden>
+      <section class="card" style="margin-bottom: 1.25rem;">
+        <div class="card-title">Candidate Details</div>
+        <div id="candidate-profile" class="candidate-profile"></div>
+      </section>
+      <div id="journeys"></div>
+    </section>
+
+    <aside class="info-callout" style="margin-top: 1.25rem;">
+      Progress is retrieved from the existing MySQL application, interview, and result records. Stages without a corresponding field or event in the current schema are shown as “Not recorded.”
+    </aside>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    const progressForm = document.getElementById('progress-form');
+    const progressMessage = document.getElementById('progress-message');
+    const progressResults = document.getElementById('progress-results');
+    const candidateProfile = document.getElementById('candidate-profile');
+    const journeysContainer = document.getElementById('journeys');
+
+    function createElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined && text !== null) element.textContent = String(text);
+      return element;
+    }
+
+    function addField(container, label, value, className) {
+      const field = createElement('div', className);
+      field.appendChild(createElement('span', 'stage-label', label));
+      field.appendChild(createElement('div', '', value || 'Not recorded'));
+      container.appendChild(field);
+    }
+
+    function showMessage(message, state) {
+      const styles = {
+        info: { background: '#eff6ff', color: '#1e40af', border: 'var(--info)' },
+        success: { background: '#f0fdf4', color: '#166534', border: 'var(--success)' },
+        empty: { background: '#fffbeb', color: '#92400e', border: 'var(--warning)' },
+        error: { background: '#fff1f2', color: '#9f1239', border: 'var(--danger)' }
+      };
+      const style = styles[state];
+      progressMessage.hidden = false;
+      progressMessage.textContent = message;
+      progressMessage.style.background = style.background;
+      progressMessage.style.color = style.color;
+      progressMessage.style.borderLeft = `4px solid ${style.border}`;
+    }
+
+    function renderCandidate(candidate) {
+      candidateProfile.replaceChildren();
+      [
+        ['Candidate ID', candidate.candidateId],
+        ['Candidate Name', candidate.candidateName],
+        ['USN', candidate.usn],
+        ['Branch', candidate.branch],
+        ['CGPA', candidate.cgpa]
+      ].forEach(([label, value]) => {
+        const field = createElement('div', 'profile-field');
+        field.appendChild(createElement('span', 'profile-label', label));
+        field.appendChild(createElement('div', 'profile-value', value));
+        candidateProfile.appendChild(field);
+      });
+    }
+
+    function statusClass(status) {
+      if (status === 'Completed' || status === 'Verified') return 'complete';
+      if (status === 'Rejected') return 'rejected';
+      if (status === 'Pending' || status === 'Scheduled') return 'pending';
+      return '';
+    }
+
+    function renderJourney(journey) {
+      const card = createElement('article', 'journey-card');
+      const heading = createElement('div', 'journey-heading');
+      const companyHeading = createElement('div');
+      companyHeading.appendChild(createElement('h2', '', journey.companyName));
+      companyHeading.appendChild(createElement('p', '', `Drive ${journey.driveId} · ${journey.driveTitle}`));
+      companyHeading.appendChild(createElement('p', '', `Application Date & Time: ${journey.applicationDateTime}`));
+      heading.appendChild(companyHeading);
+      card.appendChild(heading);
+
+      const summaryGrid = createElement('div', 'summary-grid');
+      [
+        ['Current Placement Stage', journey.currentPlacementStage],
+        ['Overall Progress', `${journey.overallProgress}%`],
+        ['Application Status', journey.applicationStatusLabel],
+        ['Next Action Required', journey.nextActionRequired]
+      ].forEach(([label, value]) => {
+        const summaryCard = createElement('div', 'summary-card');
+        summaryCard.appendChild(createElement('span', 'summary-label', label));
+        summaryCard.appendChild(createElement('div', 'summary-value', value));
+        if (label === 'Overall Progress') {
+          const track = createElement('div', 'progress-track');
+          const fill = createElement('div', 'progress-fill');
+          fill.style.width = `${journey.overallProgress}%`;
+          track.appendChild(fill);
+          summaryCard.appendChild(track);
+        }
+        summaryGrid.appendChild(summaryCard);
+      });
+      card.appendChild(summaryGrid);
+
+      if (journey.rejection) {
+        const rejectionPanel = createElement('section', 'rejection-panel');
+        rejectionPanel.appendChild(createElement('h3', '', 'Rejection Details'));
+        const rejectionFields = createElement('div', 'stage-details');
+        addField(rejectionFields, 'Rejected Stage', journey.rejection.stage);
+        addField(rejectionFields, 'Rejection Reason', journey.rejection.reason, 'remarks-field');
+        addField(rejectionFields, 'Rejection Date', journey.rejection.date);
+        rejectionPanel.appendChild(rejectionFields);
+        card.appendChild(rejectionPanel);
+      }
+
+      card.appendChild(createElement('h3', '', 'Candidate Placement Timeline'));
+      const timeline = createElement('ol', 'progress-timeline');
+      journey.stages.forEach(stage => {
+        const state = statusClass(stage.status);
+        const item = createElement('li', `timeline-stage ${state ? `is-${state}` : ''}`);
+        const stageHeading = createElement('div', 'stage-heading');
+        stageHeading.appendChild(createElement('h3', '', stage.name));
+        stageHeading.appendChild(createElement('span', `status-pill ${state}`, stage.status));
+        item.appendChild(stageHeading);
+
+        const details = createElement('div', 'stage-details');
+        addField(details, 'Date & Time', stage.dateTime);
+        addField(details, 'Updated By', stage.updatedBy);
+        addField(details, 'Remarks', stage.remarks, 'remarks-field');
+        item.appendChild(details);
+        timeline.appendChild(item);
+      });
+      card.appendChild(timeline);
+      journeysContainer.appendChild(card);
+    }
+
+    progressForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!progressForm.reportValidity()) return;
+
+      const button = document.getElementById('track-button');
+      const parameters = new URLSearchParams({
+        candidateId: document.getElementById('candidate-id').value.trim()
+      });
+      const candidateName = document.getElementById('candidate-name').value.trim();
+      const companyName = document.getElementById('company-name').value.trim();
+      if (candidateName) parameters.set('candidateName', candidateName);
+      if (companyName) parameters.set('companyName', companyName);
+
+      button.disabled = true;
+      progressResults.hidden = true;
+      progressMessage.hidden = false;
+      candidateProfile.replaceChildren();
+      journeysContainer.replaceChildren();
+      showMessage('Retrieving candidate progress from MySQL...', 'info');
+
+      try {
+        const response = await fetch(`/api/dbms/candidate-progress?${parameters.toString()}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || `Request failed with HTTP ${response.status}.`);
+        }
+
+        if (!result.journeys.length) {
+          showMessage('No candidate progress found.', 'empty');
+          return;
+        }
+
+        renderCandidate(result.candidate);
+        result.journeys.forEach(renderJourney);
+        progressResults.hidden = false;
+        showMessage(result.message, 'success');
+      } catch (error) {
+        showMessage(`Candidate progress could not be retrieved: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

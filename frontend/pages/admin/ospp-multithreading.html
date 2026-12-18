@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSPP Impl 5: Multithreading Engine | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">OSPP Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="ospp-fcfs.html">FCFS</a>
+      <a href="ospp-priority.html">Priority</a>
+      <a href="ospp-semaphore.html">Semaphore</a>
+      <a href="ospp-reader-writer.html">Reader-Writer</a>
+      <a href="ospp-multithreading.html" class="active">Multithreading</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-info" style="margin-bottom: 0.35rem;">Engine 1 – OSPP • Implementation 5</div>
+        <h1 class="page-title">Multithreading Background Processing Engine</h1>
+        <p class="page-subtitle">Executes 4 concurrent OS worker threads (Applications, Approvals, Notifications, and Reports) with mutex synchronization and controlled shutdown.</p>
+      </div>
+      <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-success" onclick="startWorkers()">▶ Start Threads</button>
+        <button type="button" class="btn btn-danger" onclick="stopWorkers()">■ Stop Threads</button>
+        <button type="button" class="btn btn-outline" onclick="resetWorkers()">↺ Reset</button>
+        <button type="button" class="btn btn-outline" onclick="runSuite()">🧪 Run 9-Scenario Suite</button>
+      </div>
+    </div>
+
+    <!-- KPI Metrics -->
+    <div class="grid-4" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 1.5rem;">
+      <div class="card" style="margin-bottom: 0; padding: 1rem; text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Active Threads</span>
+        <div id="mt-active-threads" style="font-size: 1.8rem; font-weight: 800; color: var(--primary);">0</div>
+      </div>
+      <div class="card" style="margin-bottom: 0; padding: 1rem; text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Applications Processed</span>
+        <div id="mt-apps" style="font-size: 1.8rem; font-weight: 800; color: var(--info);">0</div>
+      </div>
+      <div class="card" style="margin-bottom: 0; padding: 1rem; text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Approvals Processed</span>
+        <div id="mt-approvals" style="font-size: 1.8rem; font-weight: 800; color: var(--accent);">0</div>
+      </div>
+      <div class="card" style="margin-bottom: 0; padding: 1rem; text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Notifications Generated</span>
+        <div id="mt-notifs" style="font-size: 1.8rem; font-weight: 800; color: var(--success);">0</div>
+      </div>
+      <div class="card" style="margin-bottom: 0; padding: 1rem; text-align: center;">
+        <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Report / Time</span>
+        <div id="mt-report-time" style="font-size: 1.05rem; font-weight: 800; color: #334155; margin-top: 0.45rem;">Pending / 0 ms</div>
+      </div>
+    </div>
+
+    <div id="mt-banner" class="info-callout" style="margin-bottom: 1.5rem;">
+      Click <strong>Start Threads</strong> to process existing MySQL applications concurrently across 4 OS worker threads.
+    </div>
+
+    <div class="grid-2">
+      <!-- Thread Table -->
+      <div class="card">
+        <div class="card-title">Worker Thread Status</div>
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>Thread Name</th>
+                <th>Thread ID</th>
+                <th>Status</th>
+                <th>Items</th>
+              </tr>
+            </thead>
+            <tbody id="mt-threads-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Company Report Table -->
+      <div class="card">
+        <div class="card-title">Thread 4: Company-Wise Placement Report</div>
+        <div id="mt-report-summary" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.75rem;">
+          Report not generated yet.
+        </div>
+        <div class="table-responsive">
+          <table class="table" style="font-size: 0.85rem;">
+            <thead>
+              <tr>
+                <th>Company</th>
+                <th>Total</th>
+                <th>Approved</th>
+                <th>Pending</th>
+                <th>Rejected</th>
+              </tr>
+            </thead>
+            <tbody id="mt-company-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Execution Logs -->
+    <div class="card">
+      <div class="card-title">Concurrent Thread Execution Logs</div>
+      <div class="table-responsive">
+        <table class="table" style="font-size: 0.82rem;">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Thread Name</th>
+              <th>Thread ID</th>
+              <th>Level</th>
+              <th>Log Message</th>
+            </tr>
+          </thead>
+          <tbody id="mt-logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    let pollTimer = null;
+
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function statusBadge(st) {
+      if (st === 'Running') return '<span class="badge badge-info">Running</span>';
+      if (st === 'Completed') return '<span class="badge badge-success">Completed</span>';
+      if (st === 'Error') return '<span class="badge badge-danger">Error</span>';
+      return '<span class="badge badge-warning">Waiting</span>';
+    }
+
+    function renderStatus(data) {
+      document.getElementById('mt-active-threads').textContent = data.totalActiveThreads;
+      document.getElementById('mt-apps').textContent = data.metrics.applicationsProcessed;
+      document.getElementById('mt-approvals').textContent = data.metrics.approvalsProcessed;
+      document.getElementById('mt-notifs').textContent = data.metrics.notificationsGenerated;
+      document.getElementById('mt-report-time').textContent =
+        `${data.metrics.reportStatus} / ${data.metrics.executionTimeMs} ms`;
+
+      document.getElementById('mt-threads-tbody').innerHTML = (data.threads || []).map(t => `
+        <tr>
+          <td><strong>${escapeHtml(t.name)}</strong></td>
+          <td><code>${t.threadId !== null ? '#' + t.threadId : '-'}</code></td>
+          <td>${statusBadge(t.status)}</td>
+          <td>${t.itemsProcessed}</td>
+        </tr>
+      `).join('');
+
+      const reportBox = document.getElementById('mt-report-summary');
+      const compTbody = document.getElementById('mt-company-tbody');
+      if (data.report) {
+        reportBox.innerHTML =
+          `Total: <strong>${data.report.totalApplications}</strong> | Approved: <strong>${data.report.approvedCount}</strong> | Pending: <strong>${data.report.pendingCount}</strong> | Rejected: <strong>${data.report.rejectedCount}</strong>`;
+        compTbody.innerHTML = (data.report.companyWiseStats || []).map(c => `
+          <tr>
+            <td><strong>${escapeHtml(c.companyName)}</strong></td>
+            <td>${c.total}</td>
+            <td>${c.approved}</td>
+            <td>${c.pending}</td>
+            <td>${c.rejected}</td>
+          </tr>
+        `).join('');
+      } else {
+        reportBox.textContent = 'Report not generated yet.';
+        compTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No report data yet.</td></tr>';
+      }
+
+      document.getElementById('mt-logs-tbody').innerHTML = (data.logs || []).map(l => `
+        <tr>
+          <td style="font-size: 0.75rem;">${escapeHtml(String(l.timestamp).slice(11, 23))}</td>
+          <td><strong>${escapeHtml(l.threadName)}</strong></td>
+          <td><code>#${l.threadId}</code></td>
+          <td><span class="badge ${l.level === 'ERROR' ? 'badge-danger' : l.level === 'WARN' ? 'badge-warning' : 'badge-info'}">${escapeHtml(l.level)}</span></td>
+          <td>${escapeHtml(l.message)}</td>
+        </tr>
+      `).join('');
+
+      if (!data.isRunning && pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    async function fetchStatus() {
+      const res = await fetch('/api/ospp/multithreading/status');
+      const json = await res.json();
+      if (json.success) renderStatus(json.data);
+    }
+
+    async function startWorkers() {
+      const res = await fetch('/api/ospp/multithreading/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ waitForCompletion: false })
+      });
+      const json = await res.json();
+      document.getElementById('mt-banner').textContent = json.message || 'Started.';
+      if (json.data) renderStatus(json.data);
+      if (!pollTimer) {
+        pollTimer = setInterval(fetchStatus, 150);
+      }
+      setTimeout(fetchStatus, 200);
+    }
+
+    async function stopWorkers() {
+      const res = await fetch('/api/ospp/multithreading/stop', { method: 'POST' });
+      const json = await res.json();
+      document.getElementById('mt-banner').textContent = json.message || 'Stopped.';
+      if (json.data) renderStatus(json.data);
+    }
+
+    async function resetWorkers() {
+      const res = await fetch('/api/ospp/multithreading/reset', { method: 'POST' });
+      const json = await res.json();
+      document.getElementById('mt-banner').textContent = json.message || 'Reset.';
+      if (json.data) renderStatus(json.data);
+    }
+
+    async function runSuite() {
+      const res = await fetch('/api/ospp/multithreading/test-suite');
+      const json = await res.json();
+      if (json.success) {
+        const s = json.data;
+        document.getElementById('mt-banner').innerHTML =
+          `<strong>9-Scenario Suite: ${s.passedCount}/${s.totalScenarios} passed (All Passed: ${s.allPassed})</strong> — ` +
+          s.results.map(r => `${r.scenario}: ${r.passed ? 'PASS' : 'FAIL'}`).join(' | ');
+      }
+    }
+
+    fetchStatus();
+  </script>
+</body>
+</html>

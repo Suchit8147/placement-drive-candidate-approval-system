@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DBMS Impl 1: Candidate Application Retrieval | Placement MS</title>
+  <link rel="stylesheet" href="../../css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a href="../../index.html" class="nav-brand">🎓 PlacementMS <span class="badge-theme">DBMS Engine</span></a>
+    <div class="nav-links">
+      <a href="../../index.html">Home</a>
+      <a href="dashboard.html">Admin Dashboard</a>
+      <a href="dbms-retrieval.html" class="active">DBMS Retrieval</a>
+      <a href="dbms-progress.html">Candidate Progress Tracker</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <div>
+        <div class="badge badge-danger" style="margin-bottom: 0.35rem;">Engine 4 – DBMS • Implementation 1</div>
+        <h1 class="page-title">Date-Based Candidate Application Retrieval</h1>
+        <p class="page-subtitle">Retrieve placement applications from MySQL by application date and inspect the SQL query and returned records.</p>
+      </div>
+      <div>
+        <a href="../../index.html" class="btn btn-outline">← Back to Portal</a>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom: 1.5rem;">
+      <div class="card-title">Application Date Retrieval</div>
+      <form id="retrieval-form">
+        <div class="form-group">
+          <label class="form-label" for="application-date">Application Date</label>
+          <input type="date" class="form-control" id="application-date" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="retrieve-button">Retrieve Candidate Details</button>
+      </form>
+    </div>
+
+    <section class="card" id="retrieval-output" hidden>
+      <div class="card-title">Database Query Execution Result</div>
+      <div id="retrieval-message" role="status" aria-live="polite" style="padding: 0.75rem 1rem; border-radius: 6px; margin-bottom: 1rem;"></div>
+      <div id="execution-result" style="font-size: 0.9rem; margin-bottom: 1rem;"></div>
+
+      <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">SQL Query Used</h4>
+      <pre style="background: #f8fafc; border: 1px solid var(--border); padding: 0.75rem; border-radius: 6px; white-space: pre-wrap; overflow-wrap: anywhere;"><code id="query-text"></code></pre>
+      <div id="query-parameters" style="font-size: 0.8rem; color: var(--text-muted); margin: 0.5rem 0 1.25rem;"></div>
+
+      <h4 style="font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--primary);">Retrieved Candidate Details</h4>
+      <p id="no-results" style="display: none; color: var(--text-muted);">No candidate applications found for the selected date.</p>
+      <div class="table-responsive">
+        <table class="table" id="applications-table" style="display: none;">
+          <thead>
+            <tr>
+              <th>Candidate ID</th>
+              <th>Candidate Name</th>
+              <th>USN</th>
+              <th>Branch</th>
+              <th>Company Name</th>
+              <th>Drive ID</th>
+              <th>Application Date &amp; Time</th>
+              <th>Approval Stage</th>
+              <th>Assigned Priority</th>
+              <th>Application Status</th>
+            </tr>
+          </thead>
+          <tbody id="applications-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Placement Drive and Candidate Approval Management System | Academic Project 2026</p>
+  </footer>
+
+  <script>
+    const retrievalForm = document.getElementById('retrieval-form');
+    const retrievalOutput = document.getElementById('retrieval-output');
+    const retrievalMessage = document.getElementById('retrieval-message');
+    const executionResult = document.getElementById('execution-result');
+    const applicationsTable = document.getElementById('applications-table');
+    const applicationsTbody = document.getElementById('applications-tbody');
+    const noResults = document.getElementById('no-results');
+    const resultColumns = [
+      'candidate_id',
+      'candidate_name',
+      'usn',
+      'branch',
+      'company_name',
+      'drive_id',
+      'application_date_time',
+      'approval_stage',
+      'assigned_priority',
+      'application_status'
+    ];
+
+    function showMessage(message, state) {
+      const stateStyles = {
+        success: { background: '#f0fdf4', color: '#166534', border: 'var(--success)' },
+        empty: { background: '#fffbeb', color: '#92400e', border: 'var(--warning)' },
+        loading: { background: '#eff6ff', color: '#1e40af', border: 'var(--info)' },
+        error: { background: '#fff1f2', color: '#9f1239', border: 'var(--danger)' }
+      };
+      const style = stateStyles[state];
+      retrievalMessage.textContent = message;
+      retrievalMessage.style.background = style.background;
+      retrievalMessage.style.color = style.color;
+      retrievalMessage.style.borderLeft = `4px solid ${style.border}`;
+    }
+
+    function renderApplications(applications) {
+      applicationsTbody.replaceChildren();
+      applications.forEach(application => {
+        const row = document.createElement('tr');
+        resultColumns.forEach(column => {
+          const cell = document.createElement('td');
+          const value = application[column];
+          const valueIsMissing = value === null || value === undefined;
+          cell.textContent = column === 'assigned_priority' && valueIsMissing
+            ? 'Not assigned'
+            : valueIsMissing ? '' : String(value);
+          row.appendChild(cell);
+        });
+        applicationsTbody.appendChild(row);
+      });
+
+      applicationsTable.style.display = applications.length ? 'table' : 'none';
+      noResults.style.display = applications.length ? 'none' : 'block';
+    }
+
+    retrievalForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!retrievalForm.reportValidity()) return;
+
+      const selectedDate = document.getElementById('application-date').value;
+      const button = document.getElementById('retrieve-button');
+      button.disabled = true;
+      retrievalOutput.hidden = false;
+      executionResult.textContent = '';
+      applicationsTable.style.display = 'none';
+      noResults.style.display = 'none';
+      applicationsTbody.replaceChildren();
+      showMessage('Retrieving candidate details from MySQL...', 'loading');
+
+      try {
+        const response = await fetch(`/api/dbms/applications-by-date?date=${encodeURIComponent(selectedDate)}`);
+        const result = await response.json();
+        if (!response.ok || !result.success) {
+          throw new Error(result.message || `Request failed with HTTP ${response.status}.`);
+        }
+
+        document.getElementById('query-text').textContent = result.query;
+        document.getElementById('query-parameters').textContent = `Query parameters: ${JSON.stringify(result.queryParameters)}`;
+        executionResult.textContent = `Query executed successfully. ${result.rowsReturned} row(s) returned.`;
+        showMessage(result.message, result.rowsReturned === 0 ? 'empty' : 'success');
+        renderApplications(result.applications);
+      } catch (error) {
+        showMessage(`Candidate retrieval failed: ${error.message}`, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
