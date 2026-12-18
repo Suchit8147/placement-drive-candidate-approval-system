@@ -43,7 +43,7 @@ placement-drive-candidate-approval-system/
 │   ├── engine-1-ospp/              # Engine 1: FCFS, Priority, Semaphore Mutex, Banker's Algorithm
 │   ├── engine-2-dsa/               # Engine 2: Interval Overlap, Greedy Room Allocation
 │   ├── engine-3-web-tech/          # Engine 3: Form Validation, RBAC wrappers
-│   └── engine-5-dbms/              # Engine 4: DBMS Transactions Simulation, Triggers & Stored Procedures
+│   └── engine-4-dbms/              # Engine 4: DBMS Transactions Simulation, Triggers & Stored Procedures
 ├── database/
 │   ├── schema/                     # Active database_schema.sql & archived legacy_schema.sql
 │   ├── migrations/                 # init_mysql.js

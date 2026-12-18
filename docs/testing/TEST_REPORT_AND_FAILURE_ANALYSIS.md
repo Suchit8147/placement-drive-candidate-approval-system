@@ -46,4 +46,4 @@
 ---
 
 ## 4. Known Remaining Limitations
-1. `engines/engine-5-dbms/transactions-rollback/` (`simulateConcurrentTransaction`) is an **in-memory simulation** rather than live MySQL `START TRANSACTION` / `ROLLBACK`.
+1. `engines/engine-4-dbms/transactions-rollback/` (`simulateConcurrentTransaction`) is an **in-memory simulation** rather than live MySQL `START TRANSACTION` / `ROLLBACK`.

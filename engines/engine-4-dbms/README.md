@@ -8,7 +8,7 @@ Demonstrates ACID concurrency control, rollback behavior, stored procedures, and
 ### 1. Transactions and Rollback *(In-Memory Simulation)*
 - **Sources:**
   - `backend/controllers/dbmsController.js` (`simulateConcurrentTransaction`)
-  - `engines/engine-5-dbms/transactions-rollback/index.js`
+  - `engines/engine-4-dbms/transactions-rollback/index.js`
 - **Frontend UI:** `frontend/pages/admin/dbms-transaction.html`
 - **Endpoint:** `POST /api/dbms/transaction-demo`
 - **Important Note:** This implementation is currently an **in-memory simulation** operating on `db.getInMemStore().InterviewSchedules` and `checkIntervalConflict()`. It logs the equivalent SQL transaction steps (`START TRANSACTION`, `SELECT ... FOR UPDATE`, `INSERT`, `COMMIT`, `ROLLBACK`) to demonstrate how Transaction 1 commits while conflicting Transaction 2 rolls back, rather than executing live MySQL `START TRANSACTION` / `ROLLBACK` statements.
